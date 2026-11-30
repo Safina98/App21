@@ -219,28 +219,7 @@ interface TransDetailDao {
 
 
 
-//    @Query("""
-//    SELECT
-//    td.tDCloudId AS transDetailId,
-//    td.tSCloudId AS transSumId,
-//    p.product_name AS itemName,
-//    td.trans_detail_date AS date,
-//    td.qty AS qty,
-//    td.unit_qty AS unitQty,
-//    td.unit AS unit,
-//    ts.cust_name AS customerName,
-//    (td.trans_price -td.product_capital) AS totalProfit,
-//    td.trans_price AS totalTrans
-//    FROM trans_detail_table td
-//    JOIN trans_sum_table ts ON td.tSCloudId = ts.tSCloudId
-//    JOIN sub_table s ON td.sPCloudId=s.sPCloudId
-//    JOIN product_table p ON s.productCloudId=p.productCloudId
-//    WHERE
-//    (:month IS NULL OR substr(td.trans_detail_date, 6, 2) = :month)
-//    AND (:year IS NULL OR substr(td.trans_detail_date, 1, 4) = :year)
-//    AND unit is null
-//    AND td.qty>=1
-//""")
+
 @Query("""
        SELECT
             substr(td.trans_detail_date, 6, 2) AS label,
@@ -272,7 +251,35 @@ interface TransDetailDao {
       GROUP BY substr(td.trans_detail_date, 6, 2)
     ORDER BY substr(td.trans_detail_date, 6, 2) ASC
     """)
-    fun getMonthlyProductTrendList(year:String?,category: String?,product: String?,sp:String?): List<BarChartModel>
+    fun getMonthlyProductTrendListOld(year:String?,category: String?,product: String?,sp:String?): List<BarChartModel>
+
+    @Query("""
+    SELECT
+        substr(td.trans_detail_date, 6, 2) AS label,
+        SUM(td.qty * td.unit_qty) AS value
+    FROM trans_detail_table td
+    JOIN sub_table s ON td.sPCloudId = s.sPCloudId
+    JOIN product_table p ON s.productCloudId = p.productCloudId
+    JOIN brand_table b ON p.brand_code = b.brandCloudId
+    JOIN category_table c ON b.cath_code = c.categoryCloudId
+    WHERE
+        (:year IS NULL OR substr(td.trans_detail_date, 1, 4) = :year)
+        AND (
+            :category IS NULL
+            OR (:category = 'Semua kecuali barang kecil' AND c.category_name <> 'BARANG KECIL')
+            OR (:category <> 'Semua kecuali barang kecil' AND c.category_name = :category)
+        )
+        AND (:product IS NULL OR p.product_name = :product)
+        AND (:sp IS NULL OR s.sub_name = :sp)
+    GROUP BY substr(td.trans_detail_date, 6, 2)
+    ORDER BY substr(td.trans_detail_date, 6, 2) ASC
+""")
+    fun getMonthlyProductTrendList(
+        year: String?,
+        category: String?,
+        product: String?,
+        sp: String?
+    ): List<BarChartModel>
 
     @Query("""
        SELECT
@@ -284,13 +291,43 @@ interface TransDetailDao {
             JOIN brand_table b ON p.brand_code = b.brandCloudId            
             JOIN category_table c ON b.cath_code = c.categoryCloudId
              WHERE
-        (:category IS NULL OR c.category_name= :category)
+          (
+            :category IS NULL
+            OR (:category = 'Semua kecuali barang kecil' AND c.category_name <> 'BARANG KECIL')
+            OR (:category <> 'Semua kecuali barang kecil' AND c.category_name = :category)
+        )
         AND (:product IS NULL OR p.product_name= :product)
         AND (:sp IS NULL OR s.sub_name= :sp)
       GROUP BY substr(td.trans_detail_date, 1, 4)
     ORDER BY substr(td.trans_detail_date, 1, 4) ASC
     """)
     fun getYearlyProductTrendList(category: String?,product: String?,sp:String?): List<BarChartModel>
+
+
+    //todo delete later
+    @Query("select * from trans_detail_table where " +
+            "substr(trans_detail_date, 1, 4)= '0000' or substr(trans_detail_date, 1, 4) = '0001' or trans_detail_date is null")
+    fun getWeirdDate(): List<TransactionDetail>
+
+    @Query("""
+    UPDATE trans_detail_table
+    SET trans_detail_date = (
+        SELECT ts.trans_date
+        FROM trans_sum_table ts
+        WHERE ts.tSCloudId = trans_detail_table.tSCloudId
+    ),
+    needs_syncs = 1
+    WHERE (trans_detail_date IS NULL OR trans_detail_date < '2024-01-01')
+      AND EXISTS (
+        SELECT 1
+        FROM trans_sum_table ts
+        WHERE ts.tSCloudId = trans_detail_table.tSCloudId
+          AND ts.trans_date IS NOT NULL
+      )
+""")
+    suspend fun fixTransDetailDates(): Int
+
+
 
     @Query("""
        SELECT

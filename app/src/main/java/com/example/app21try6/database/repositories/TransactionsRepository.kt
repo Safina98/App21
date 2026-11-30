@@ -203,9 +203,18 @@ class TransactionsRepository(application: Application) {
     }
     suspend fun getYearlyProductTrend(category: String?,product: String?,sp:String?): List<BarChartModel> {
         return  withContext(Dispatchers.IO){
+
             transDetailDao.getYearlyProductTrendList(category,product,sp)
         }
     }
+    //todo delete later
+    suspend fun getWeirdDate(): List<TransactionDetail> {
+        return  withContext(Dispatchers.IO){
+            transDetailDao.fixTransDetailDates()
+            transDetailDao.getWeirdDate()
+        }
+    }
+
     suspend fun getCustomerProductCount(year:String?,category:String?,product:String?,sp:String?): List<BarChartModel> {
         return  withContext(Dispatchers.IO){
             transDetailDao.getCustomerCountList(year,category,product,sp)

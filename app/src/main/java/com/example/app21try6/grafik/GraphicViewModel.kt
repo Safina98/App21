@@ -19,6 +19,7 @@ import com.example.app21try6.database.repositories.TransactionsRepository
 import com.example.app21try6.formatRupiah
 import com.example.app21try6.getMonthNumber
 import kotlinx.coroutines.launch
+import kotlin.collections.forEach
 
 class GraphicViewModel(
     private val stockRepo:StockRepositories,
@@ -109,6 +110,12 @@ class GraphicViewModel(
         getKategoriEntries()
         newFilterModelList()
         getCustomerEntries()
+    }
+    //todo deletelater
+    fun getWeirdDateTrans(){
+        viewModelScope.launch {
+            //val list=transRepo.getWeirdDate()
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.O)

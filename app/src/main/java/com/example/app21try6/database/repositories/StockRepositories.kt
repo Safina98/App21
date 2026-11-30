@@ -74,7 +74,7 @@ class StockRepositories (
     suspend fun getCategoryNameListWithAll():List<String>{
         return withContext(Dispatchers.IO) {
             val list = categoryDao.getAllCategoryName()
-            val modifiedList = listOf("ALL") + list // Create a new list with the added value
+            val modifiedList = listOf("ALL","Semua kecuali barang kecil") + list // Create a new list with the added value
             modifiedList // Return the modified list
         }
     }

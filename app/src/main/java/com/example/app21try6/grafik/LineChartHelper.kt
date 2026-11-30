@@ -1,6 +1,7 @@
 package com.example.app21try6.grafik
 
 import android.content.Context
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.example.app21try6.R
 import com.example.app21try6.database.models.BarChartModel
@@ -79,6 +80,7 @@ object LineChartHelper {
         val chartEntries = entries.mapIndexed { i, model ->
             Entry(i.toFloat(), model.value.toFloat())
         }
+        //Log.i("ChartProbsNew"," set data ${entries}")
 
         val dataSet = LineDataSet(chartEntries, lineLabel).apply {
             color = lineColor

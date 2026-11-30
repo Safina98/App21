@@ -152,7 +152,6 @@ interface InventoryPurchaseDao {
         purchaseList: List<InventoryPurchase>
     ) {
         // Insert expense and get the ID
-
         try {
             Log.i("SavePurchaseProbs"," insert $expenses")
             val id = insertExpense(expenses).toInt()
@@ -213,21 +212,8 @@ interface InventoryPurchaseDao {
                 Log.i("SavePurchaseProbs","update ${it}")
             }
         }
-
     }
 
-
-
-
-//    @Query("SELECT id as id,subProductName as nama,purchaseDate as date FROM inventory_purchase_table")
-//    fun selectNameAndDate(): List<StringDateModel?>?
-//    @Query("SELECT id as id,subProductName as nama,purchaseDate as date FROM inventory_purchase_table where id=:id")
-//    fun selectADataNameAndDate(id:Int):StringDateModel
-
-
-
-
-    
     @Query("SELECT * FROM inventory_purchase_table")
     fun selectAllInventoryPurchaseTable(): List<InventoryPurchase>
 }

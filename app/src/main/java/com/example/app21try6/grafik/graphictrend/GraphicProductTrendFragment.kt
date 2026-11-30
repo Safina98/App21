@@ -51,11 +51,9 @@ class GraphicProductTrendFragment : Fragment() {
         })
 
         val adapterAtc = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, mutableListOf<String>())
-       atcProductPt!!.setAdapter(adapterAtc)
+       atcProductPt.setAdapter(adapterAtc)
         atcProductPt.threshold = 1
 
-        // binding.mtcProductPtnew.setAdapter(adapterAtc)
-        //binding.actProductPt.threshold = 1
         binding.rvChartPt.adapter=adapter
 
         val chart=binding.lineChartPt
@@ -84,6 +82,10 @@ class GraphicProductTrendFragment : Fragment() {
         atcProductPt.setupDropdown { selected ->
             viewModel.setSelectedProductPt(selected)
         }
+
+        //todo delete later
+        viewModel.getWeirdDateTrans()
+
        viewModel.setSelectedProductPt("ALL")
         viewModel.categoryEntries.observe(viewLifecycleOwner){it?.let {
             val adapterCategory =
@@ -130,6 +132,10 @@ class GraphicProductTrendFragment : Fragment() {
         }
         viewModel.productTrendBCModel.observe(viewLifecycleOwner){value->
             //use this data to create line chart
+            value.forEach {
+
+            }
+            Log.i("ChartProbsNew","${value}")
             LineChartHelper.setData(
                 chart = chart,
                 entries =value,
