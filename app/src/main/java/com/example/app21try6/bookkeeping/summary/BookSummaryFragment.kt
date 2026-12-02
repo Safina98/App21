@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.*
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -21,6 +22,7 @@ import androidx.lifecycle.Observer
 import androidx.navigation.fragment.findNavController
 import com.example.app21try6.bookkeeping.editdetail.BookkeepingViewModel
 import com.example.app21try6.databinding.FragmentBookSummaryBinding
+import java.util.Calendar
 
 class BookSummaryFragment : Fragment(){
 
@@ -64,6 +66,7 @@ class BookSummaryFragment : Fragment(){
             android.R.layout.simple_spinner_dropdown_item,
             resources.getStringArray(com.example.app21try6.R.array.tahun)
         )
+
         val adapterMonth = ArrayAdapter(
             requireContext(),
             android.R.layout.simple_spinner_dropdown_item,
@@ -71,20 +74,21 @@ class BookSummaryFragment : Fragment(){
         )
       //  val adapterYear = ArrayAdapter(requireContext(), R.layout.simple_dropdown_item_1line, summaryViewModel.year_list)
         binding.spinner.adapter = adapterYear
+        val year = Calendar.getInstance().get(Calendar.YEAR).toString()
 
+        val position = (binding.spinner.adapter as ArrayAdapter<String>).getPosition(year)
+        binding.spinner.setSelection(position)
         //val adapterMonth = ArrayAdapter(requireContext(), R.layout.simple_dropdown_item_1line, summaryViewModel.months_list)
         binding.spinnerM.adapter = adapterMonth
 
         val catname = summaryViewModel.selectedMonth.value
         val defaultPosition =summaryViewModel.months_list.indexOf(catname)
         binding.spinnerM.setSelection(defaultPosition)
-        val thisyear = summaryViewModel.year.toString()
-        val defaultPositionYear =summaryViewModel.year_list.indexOf(thisyear)
-        binding.spinner.setSelection(defaultPositionYear)
 
         binding.spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
                 val selectedItem = parent.getItemAtPosition(position).toString()
+                Log.i("YearProbs","Spinner on Item Selected, year $selectedItem ")
                 summaryViewModel.setSelectedYear(selectedItem)
             }
             override fun onNothingSelected(parent: AdapterView<*>) {
@@ -128,7 +132,6 @@ class BookSummaryFragment : Fragment(){
                 summaryViewModel.onDayNavigated()
             }
         })
-
         return binding.root
     }
 

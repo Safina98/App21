@@ -209,7 +209,7 @@ fun onRvClick(listModel: ListModel){
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun setSelectedYear(year:String){
-
+        Log.i("YearProbs","Set selected year called, year $year ")
         _selectedYear.value = year.toIntOrNull()
         updateRvNew()
     }
