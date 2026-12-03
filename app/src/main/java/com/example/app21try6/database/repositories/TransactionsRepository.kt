@@ -178,6 +178,12 @@ class TransactionsRepository(application: Application) {
             transDetailDao.getFilteredProfitBarChartList(year,product,category)
         }
     }
+
+    suspend fun getTransactionsfromAprilToJuli(): List<TransactionDetail>{
+        return withContext(Dispatchers.IO){
+            transDetailDao.selectTransdetailFromAprilToJuly()
+        }
+    }
     //TODO DELETE LATER
     suspend fun gettransdetailwithnotnullunit( year:String?): Double {
         return  withContext(Dispatchers.IO){

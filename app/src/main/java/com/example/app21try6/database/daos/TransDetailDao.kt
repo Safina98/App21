@@ -163,6 +163,36 @@ interface TransDetailDao {
     """)
     fun getFilteredProfitBarChartList(year:String?,product:String?,category:String?): List<BarChartModel>
 
+
+    //todo delete later
+    @Query("""
+    SELECT * FROM trans_detail_table
+    WHERE substr(trans_detail_date, 1, 4) = '2026'
+      AND substr(trans_detail_date, 6, 2) BETWEEN '04' AND '07'
+      AND product_capital = 0
+""")
+    fun selectTransdetailFromAprilToJuly(): List<TransactionDetail>
+
+
+    @Query("""
+    UPDATE trans_detail_table
+    SET product_capital = :newCapital,
+        needs_syncs = 1
+    WHERE trans_detail_date >= :fromDate
+      AND trans_detail_date <= :endDate
+      AND is_deleted = 0
+      AND sPCloudId IN (
+            SELECT sPCloudId FROM sub_table
+            WHERE productCloudId = :productId
+      )
+""")
+    suspend fun updateProductCapital(
+        newCapital: Int,
+        productId: Long,
+        fromDate: Date,
+        endDate: Date
+    ): Int
+
     @Query("""
         SELECT
             s.sub_name AS label,

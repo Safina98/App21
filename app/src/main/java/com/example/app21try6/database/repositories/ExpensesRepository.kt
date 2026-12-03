@@ -40,8 +40,11 @@ class ExpensesRepository(application: Application) {
     private val pDiscountDao= VendibleDatabase.getInstance(application).purchaseDiscountDao
 
     /////////////////////////////Expenxe/////////////////////////////////////////
-    suspend fun getFilteredExpense(startDate:String?,endDate:String?,ecId:Int?): List<DiscountAdapterModel>{
-        return withContext(Dispatchers.IO) { expenseDao.getAllExpense(startDate,endDate,ecId)}
+    suspend fun getFilteredExpenseOld(startDate:String?,endDate:String?,ecId:Int?,limit:Int, offset:Int,): List<DiscountAdapterModel>{
+        return withContext(Dispatchers.IO) { expenseDao.getAllExpense(startDate,endDate,ecId,limit,offset)}
+    }
+    suspend fun getFilteredExpense(startDate:String?,endDate:String?,ecId:Int?,limit:Int, offset:Int): List<DiscountAdapterModel>{
+        return withContext(Dispatchers.IO) { expenseDao.getAllExpense(startDate,endDate,ecId,limit,offset)}
     }
     suspend fun insertExpense(expenses: Expenses):Int{
         return withContext(Dispatchers.IO){
@@ -64,10 +67,10 @@ class ExpensesRepository(application: Application) {
             expenseDao.delete(id)
         }
     }
- suspend fun getExpenseByQuery(query: String,month:String?,year:String?):List<DiscountAdapterModel>{
+ suspend fun getExpenseByQuery(query: String?,month:String?,year:String?,cid:Int?,limit:Int,offset: Int):List<DiscountAdapterModel>{
         return withContext(Dispatchers.IO){
 
-            expenseDao.getExpenseByQuery(query,month,year)
+            expenseDao.getExpenseByQuery(query,month,year,cid,limit,offset)
         }
     }
     fun getExpenseIsKeeped(eId:Int): LiveData<Boolean>{

@@ -1,12 +1,11 @@
-package com.example.app21try6.utils
+package com.example.app21try6.utils.worker
 
 import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.example.app21try6.database.tables.SuplierTable
 import com.example.app21try6.database.VendibleDatabase
-
+import com.example.app21try6.database.tables.SuplierTable
 
 class UpdateSummaryProductIdWorker(
     context: Context,
@@ -33,17 +32,17 @@ class UpdateSummaryProductIdWorker(
 
             // For each entry, update trans_detail_date to the new format
             val suplierDummy= listOf<SuplierTable>(
-                SuplierTable(1,"Mitra Jaya","Jakarta"),
-                SuplierTable(2,"Polystar","Jakarta"),
-                SuplierTable(3,"Busa Yerry","Surabaya"),
-                SuplierTable(4,"Vision","Jakarta"),
-                SuplierTable(5,"PT. SIMNU","Surabaya"),
-                SuplierTable(6,"New Lancar","Makassar"),
-                SuplierTable(7,"Sentral Logam","Makassar"),
-                SuplierTable(8,"Toko Utama","Makassar"),
-                SuplierTable(9,"Bali Jaya","Makassar"),
-                SuplierTable(10,"Cahaya Indah","Makassar"),
-                SuplierTable(10,"Cahaya Indah","Makassar"),
+                SuplierTable(1, "Mitra Jaya", "Jakarta"),
+                SuplierTable(2, "Polystar", "Jakarta"),
+                SuplierTable(3, "Busa Yerry", "Surabaya"),
+                SuplierTable(4, "Vision", "Jakarta"),
+                SuplierTable(5, "PT. SIMNU", "Surabaya"),
+                SuplierTable(6, "New Lancar", "Makassar"),
+                SuplierTable(7, "Sentral Logam", "Makassar"),
+                SuplierTable(8, "Toko Utama", "Makassar"),
+                SuplierTable(9, "Bali Jaya", "Makassar"),
+                SuplierTable(10, "Cahaya Indah", "Makassar"),
+                SuplierTable(10, "Cahaya Indah", "Makassar"),
             )
 
             // Update all entries with the new date format

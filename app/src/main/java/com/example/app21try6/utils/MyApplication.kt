@@ -1,28 +1,17 @@
 package com.example.app21try6.utils
 
 import android.app.Application
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
 import android.preference.PreferenceManager
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.ProcessLifecycleOwner
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import androidx.work.WorkRequest
 import com.example.app21try6.MainActivity
-import com.example.app21try6.database.VendibleDatabase
-import com.example.app21try6.database.cloud.RealtimeDatabaseSync
-import com.google.firebase.database.FirebaseDatabase
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
+import com.example.app21try6.utils.worker.NewUpdateProductCapitalWorker
+import com.example.app21try6.utils.worker.UpdateProductCapitalWorker
+import com.example.app21try6.utils.worker.UpdateSummaryProductIdWorker
 import java.util.concurrent.TimeUnit
 
 class MyApplication: Application()  {
@@ -77,7 +66,7 @@ class MyApplication: Application()  {
 //        }
 //
 //        connectivityManager.registerDefaultNetworkCallback(networkCallback)
-      //  scheduleUpdateProductCapitalWorker1()
+       // scheduleUpdateProductCapitalWorker1()
     }
 
     private fun scheduleUpdateProductCapitalWorker1() {
@@ -85,7 +74,7 @@ class MyApplication: Application()  {
 
             .build()
 
-        val updateRequest = OneTimeWorkRequestBuilder<UpdateProductCapitalWorker>()
+        val updateRequest = OneTimeWorkRequestBuilder<NewUpdateProductCapitalWorker>()
             .setInputData(updateData)
             .build()
 

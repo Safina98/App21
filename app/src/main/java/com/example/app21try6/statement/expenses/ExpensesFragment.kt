@@ -41,6 +41,7 @@ import com.example.app21try6.statement.purchase.PurchaseViewModel
 import com.example.app21try6.statement.purchase.PurchaseViewModelFactory
 import com.example.app21try6.stock.brandstock.CategoryModel
 import com.example.app21try6.utils.DialogUtils
+import com.example.app21try6.utils.PaginationScrollListener
 import com.google.android.material.textfield.TextInputEditText
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -85,6 +86,7 @@ class ExpensesFragment : Fragment() {
             DiscountListener {
                 if(it.expense_category_name=="BELI BARANG"){
                     viewModel.onNavigateToPurcase(it.id!!)
+                    viewModel.saveSelectedItemPosition(it.id!!)
                 }
                 else{
                     showExpensesDialog(it)
@@ -114,6 +116,10 @@ class ExpensesFragment : Fragment() {
         binding.rvCat.addItemDecoration(dividerItemDecoration)
         binding.rvDisc.adapter=adapter
         binding.rvCat.adapter=categoryAdapter
+
+        binding.rvDisc.addOnScrollListener(
+            PaginationScrollListener { viewModel.loadMoreData() }
+        )
 
         val adapterYear = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, getResources().getStringArray(R.array.tahun))
         binding.spinnerYear.adapter = adapterYear
@@ -203,6 +209,7 @@ class ExpensesFragment : Fragment() {
         viewModel.allExpensesFromDB.observe(viewLifecycleOwner, Observer {
 
             adapter.submitList(it)
+            (binding.rvDisc.layoutManager as LinearLayoutManager).scrollToPosition(viewModel.selectedItemPosition)
             adapter.notifyDataSetChanged()
         })
 

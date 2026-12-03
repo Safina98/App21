@@ -1,4 +1,4 @@
-package com.example.app21try6.utils
+package com.example.app21try6.utils.worker
 
 import android.content.Context
 import android.util.Log
@@ -7,7 +7,6 @@ import androidx.work.WorkerParameters
 import com.example.app21try6.database.VendibleDatabase
 import com.example.app21try6.database.cloud.RealtimeDatabaseSync
 import com.google.firebase.database.FirebaseDatabase
-import kotlinx.coroutines.tasks.await
 
 class UniversalSyncWorker(
     val context: Context,

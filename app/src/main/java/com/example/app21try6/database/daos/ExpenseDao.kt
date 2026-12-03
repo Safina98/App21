@@ -65,26 +65,37 @@ interface ExpenseDao {
             AND(:selectedYear IS NULL OR strftime('%Y', e.expense_date) = :selectedYear)
           AND (:selectedMonth IS NULL OR strftime('%m', e.expense_date) = :selectedMonth)
           ORDER BY expense_date DESC
+          LIMIT :limit OFFSET :offset
     """
     )
-    suspend fun getAllExpense(selectedMonth: String?, selectedYear: String?, ceId:Int?): List<DiscountAdapterModel>
-    
-    @Query("""SELECT
-            e.id as id,  
-            e.expense_name as expense_name,  
-            e.expense_ammount as expense_ammount, 
-            e.expense_date as date,  
-            e.expense_ref as expense_ref,  
-            ec.expense_category_name as expense_category_name
-        FROM expenses_table e
-        LEFT JOIN expense_category_table ec ON e.expense_category_id = ec.id
-             JOIN inventory_purchase_table AS ip ON e.id = ip.expensesId  
-            WHERE ip.subProductName LIKE '%' || :name || '%' 
-             AND(:selectedYear IS NULL OR strftime('%Y', e.expense_date) = :selectedYear)
-          AND (:selectedMonth IS NULL OR strftime('%m', e.expense_date) = :selectedMonth)
-            """
-    )
-    fun getExpenseByQuery(name: String, selectedMonth: String?,selectedYear: String?): List<DiscountAdapterModel>
+    suspend fun getAllExpense(selectedMonth: String?, selectedYear: String?, ceId:Int?,limit:Int,offset: Int): List<DiscountAdapterModel>
+
+    @Query("""
+    SELECT
+        e.id AS id,
+        e.expense_name AS expense_name,
+        e.expense_ammount AS expense_ammount,
+        e.expense_date AS date,
+        e.expense_ref AS expense_ref,
+        ec.expense_category_name AS expense_category_name
+    FROM expenses_table e
+    LEFT JOIN expense_category_table ec ON e.expense_category_id = ec.id
+    WHERE (:ceId IS NULL OR e.expense_category_id = :ceId)
+      AND (
+            :name IS NULL
+            OR e.expense_name LIKE '%' || :name || '%'
+            OR EXISTS (
+                SELECT 1 FROM inventory_purchase_table ip
+                WHERE ip.expensesId = e.id
+                  AND ip.subProductName LIKE '%' || :name || '%'
+            )
+      )
+      AND (:selectedYear IS NULL OR strftime('%Y', e.expense_date) = :selectedYear)
+      AND (:selectedMonth IS NULL OR strftime('%m', e.expense_date) = :selectedMonth)
+    ORDER BY e.expense_date DESC, e.id DESC
+    LIMIT :limit OFFSET :offset
+""")
+    fun getExpenseByQuery(name: String?, selectedMonth: String?,selectedYear: String?,ceId:Int?,limit:Int,offset: Int): List<DiscountAdapterModel>
 
     @Query("SELECT is_keeped FROM expenses_table WHERE id=:eId")
     fun getExpenseIsKeeped(eId:Int): LiveData<Boolean>

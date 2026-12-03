@@ -145,8 +145,6 @@ class AllTransactionViewModel(application: Application,val transRepo: Transactio
                 performDataFiltering(selectedStartDate.value,selectedEndDate.value)
                 getTransactionCount(selectedStartDate.value,selectedEndDate.value,null)
                 getTotalTransactionAfterDiscount(selectedStartDate.value,selectedEndDate.value,null)
-                //list.addAll(_unFilteredrecyclerViewData.value!!)
-                //_allTransactionSummary.value =list
             }
             Log.i("SearchBarProbs","Query: $query")
         }
@@ -234,7 +232,6 @@ class AllTransactionViewModel(application: Application,val transRepo: Transactio
     }
     fun updateRv5(){
         viewModelScope.launch {
-
             performDataFiltering(selectedStartDate.value, selectedEndDate.value)
             getTransactionCount(selectedStartDate.value, selectedEndDate.value,null)
             getTotalTransactionAfterDiscount(selectedStartDate.value, selectedEndDate.value,null)

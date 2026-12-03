@@ -15,8 +15,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
-import com.example.app21try6.transaction.transactionselect.TransSelectModel
-import com.example.app21try6.utils.MasterSyncWorker
+import com.example.app21try6.utils.worker.MasterSyncWorker
 import java.text.NumberFormat
 import java.text.ParseException
 import java.text.SimpleDateFormat

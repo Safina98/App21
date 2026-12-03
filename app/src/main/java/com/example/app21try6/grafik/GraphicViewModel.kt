@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.example.app21try6.Constants
 import com.example.app21try6.database.models.BarChartModel
 import com.example.app21try6.database.repositories.DiscountRepository
 import com.example.app21try6.database.repositories.StockRepositories
@@ -212,6 +213,16 @@ class GraphicViewModel(
             _profitBCModel.value=dividedList
             val count =transRepo.get0ProductCapital()
             //Log.i("chartprobs","trans detail with 0 capita: $count")
+        }
+    }
+
+    fun getDatafromapriltojuly(){
+        viewModelScope.launch {
+            val list =transRepo.getTransactionsfromAprilToJuli()
+            list.forEach {
+                Log.i("UpdateProfit","${Constants.SIMPLE_DATE_FORMATTER.format(it.trans_detail_date)} ${it.trans_item_name}, modal ${it.product_capital}, harga jual ${it.trans_price}")
+            }
+
         }
     }
 

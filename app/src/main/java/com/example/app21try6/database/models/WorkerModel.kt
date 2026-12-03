@@ -7,3 +7,10 @@ data class WorkerModel(
     var productId:Long=0L,
     var fromDate: Date= Date()
 )
+
+data class WorkerModelNew(
+    var productCapital:Int=0,
+    var productId:Long=0L,
+    var fromDate: Date= Date(),
+    var endDateDate: Date= Date()
+)

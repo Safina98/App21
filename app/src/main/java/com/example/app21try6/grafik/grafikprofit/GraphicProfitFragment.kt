@@ -63,30 +63,8 @@ class GraphicProfitFragment : Fragment() {
             override fun onNothingSelected(parent: AdapterView<*>) {}
         }
         spinnerTahun.onItemSelectedListener = spinnerListener
-//        binding.customerAutoCompletepg.dropDownVerticalOffset = 0
-//
-//        binding.customerAutoCompletepg.setOnItemClickListener { parent, _, position, _ ->
-//            val selected = parent.getItemAtPosition(position).toString()
-//            viewModel.setSelectedCustomerValueProfit(selected)
-//            isItemSelected = true
-//            // hide keyboard
-//            binding.customerAutoCompletepg.dismissDropDown()
-//            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-//            imm.hideSoftInputFromWindow(binding.customerAutoCompletepg.windowToken, 0)
-//            binding.customerAutoCompletepg.clearFocus()
-//
-//        }
-//        binding.customerAutoCompletepg.setOnDismissListener {
-//            if (isItemSelected) return@setOnDismissListener
-//            if (isKeyboardOpen) {
-//                val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-//                imm.hideSoftInputFromWindow(binding.customerAutoCompletepg.windowToken, 0)
-//                binding.customerAutoCompletepg.postDelayed({
-//                    binding.customerAutoCompletepg.showDropDown()
-//                }, 300)
-//            }
-//        }
 
+        viewModel.getDatafromapriltojuly()
         viewModel.selectedProfitYearSpinner.observe(viewLifecycleOwner){ value->
             viewModel.filterProfitModelList()
 

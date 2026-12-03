@@ -24,10 +24,14 @@ import com.example.app21try6.formatRupiah
 import com.example.app21try6.getMonthNumber
 import com.example.app21try6.statement.DiscountAdapterModel
 import com.example.app21try6.stock.brandstock.CategoryModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlin.collections.any
+import kotlin.collections.orEmpty
 import kotlin.onFailure
 
 val tagp="PURCHASEPROBS"
@@ -94,6 +98,17 @@ class PurchaseViewModel(application: Application,
             update()
         }
     }
+    private var offset = 0
+    private val limit = 50
+    private var hasMoreData = true
+    private var monthString: String?=null
+    private var yearString: String?=null
+
+    private var _selectedItemPosition: Int = 0
+    val selectedItemPosition: Int get() = _selectedItemPosition
+
+    val queryM=MutableLiveData<String?>()
+
 
     private val _isAddItemClick=MutableLiveData<Boolean>(false)
     val isAddItemClick:LiveData<Boolean> get() = _isAddItemClick
@@ -140,7 +155,12 @@ class PurchaseViewModel(application: Application,
         totalPrice.value = price * net * qty
     }
 
-
+    fun resetLogs() {
+        offset = 0
+        _allExpenseFromDb.value = emptyList()
+        _unfilteredExpesne.value= emptyList()
+        hasMoreData=true
+    }
 
     fun updateExpenseName(){
         viewModelScope.launch {
@@ -303,6 +323,7 @@ class PurchaseViewModel(application: Application,
     }
     fun setSelectedECValue(value: String) {
         viewModelScope.launch {
+            resetLogs()
             val id = expenseRepo.getCategoryIdByName(value)//getCEIdByName(value)
             ecId.value = id
             _selectedECSpinner.value = value
@@ -310,34 +331,47 @@ class PurchaseViewModel(application: Application,
     }
     fun setSelectedYearValue(value: String){
         viewModelScope.launch {
+            resetLogs()
             _selectedYearSpinner.value=value
+            yearString=if(_selectedYearSpinner.value=="ALL") null else _selectedYearSpinner.value
             updateRv4()
         }
     }
 
     fun setSelectedMonthValue(value: String){
         viewModelScope.launch {
+            resetLogs()
             _selectedMonthSpinner.value=value
+            monthString = getMonthNumber(_selectedMonthSpinner.value)
+
             updateRv4()
         }
     }
     fun filterProduct(query: String?) {
         viewModelScope.launch {
+            resetLogs()
             val list = mutableListOf<DiscountAdapterModel>()
+
+
             if(!query.isNullOrEmpty()) {
-                val month =getMonthNumber(_selectedMonthSpinner.value)
-                val lislistByName=expenseRepo.getExpenseByQuery(query,month,_selectedYearSpinner.value)
-                list.addAll(_allExpenseFromDb.value!!.filter {
-                    it.expense_name?.lowercase(Locale.getDefault())!!.contains(query.toString().lowercase(
-                        Locale.getDefault()))})
-                list.addAll(lislistByName)
-                val distinctList = list.distinctBy { it.id}
-                _allExpenseFromDb.value =distinctList
+                queryM.value=query
+
+
             } else {
-                list.addAll(_unfilteredExpesne.value!!)
-                _allExpenseFromDb.value =list
+                queryM.value=null
+
+                //list.addAll(_unfilteredExpesne.value!!)
+            //    _allExpenseFromDb.value =list
             }
+            val lislistByName=performDataFiltering(monthString,yearString)//expenseRepo.getExpenseByQuery(query,monthString,yearString,null,limit,offset)
+            _allExpenseFromDb.value =lislistByName//distinctList
+            //list.addAll(lislistByName)
+            //val distinctList = lislistByName.distinctBy { it.id}
         }
+    }
+    fun saveSelectedItemPosition(itemId: Int) {
+        _selectedItemPosition = _allExpenseFromDb.value?.sortedByDescending { it.date }?.indexOfFirst { it.id == itemId } ?: 0
+        Log.i("SelectedRvPos"," itemId=$itemId, selected position: ${_selectedItemPosition}, clicked date ")
     }
     fun insertExpenseCategory(categoryName:String){
         viewModelScope.launch {
@@ -404,22 +438,38 @@ class PurchaseViewModel(application: Application,
             updateRv4()
         }
     }
+    fun loadMoreData() {
+        if (!hasMoreData) return
+        updateRv4()
+    }
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun updateRv4(){
         viewModelScope.launch {
-            val month: String?
-            val year: String?
-            month = getMonthNumber(_selectedMonthSpinner.value)
-            year = if(_selectedYearSpinner.value=="ALL") null else _selectedYearSpinner.value
-            performDataFiltering(month, year)
+
+           // month = getMonthNumber(_selectedMonthSpinner.value)
+           // year = if(_selectedYearSpinner.value=="ALL") null else _selectedYearSpinner.value
+           val list = performDataFiltering(monthString, yearString)
+
+            _allExpenseFromDb.value = list
+            _unfilteredExpesne.value=list
         }
     }
-    private suspend fun performDataFiltering(startDate: String?, endDate: String?) {
-        val filteredData = expenseRepo.getFilteredExpense(startDate,endDate,ecId.value)//withContext(Dispatchers.IO) { expenseDao.getAllExpense(startDate,endDate,ecId.value)}
-        _allExpenseFromDb.value = filteredData
-        _unfilteredExpesne.value=filteredData
+    private suspend fun performDataFiltering(startDate: String?, endDate: String?): List<DiscountAdapterModel> {
+       return withContext(Dispatchers.IO){
+            expenseRepo.getExpenseByQuery(queryM.value,monthString,yearString,null,limit,offset)
+            val a = expenseRepo.getExpenseByQuery(queryM.value,monthString,yearString,null,limit,offset)//expenseRepo.getFilteredExpense(startDate,endDate,ecId.value,limit,offset)
+            if (a.isNotEmpty()) {
+                offset += limit
+            }
+            if (a.size < limit) {
+                hasMoreData = false
+            }
+            val currentLogs = _unfilteredExpesne.value.orEmpty()
+            val uniqueNewLogs = a.filterNot { newLog -> currentLogs.any { it.expense_ref == newLog.expense_ref } }
 
+           currentLogs + uniqueNewLogs
+        }
     }
 
     fun onTxtTransSumLongClikc(){
