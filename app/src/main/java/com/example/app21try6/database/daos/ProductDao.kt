@@ -38,18 +38,7 @@ interface ProductDao {
     suspend fun markAsSynced(cloudId: Long)
 // todo delete later
 
-    @Query("""
-    SELECT *
-    FROM product_table
-    WHERE productCloudId IN (
-        SELECT productCloudId
-        FROM product_table
-        GROUP BY productCloudId
-        HAVING COUNT(productCloudId) > 1
-    )
-    ORDER BY productCloudId
-""")
-    fun getPriductsWithDuplicateCloudIds(): List<Product>
+
     @Transaction
     fun updateSubForeignKeysFromProduct() {
        // updateSubCathCodeFromProduct()
@@ -88,16 +77,8 @@ interface ProductDao {
 
     @Query("INSERT INTO product_table (product_name,product_price,checkBoxBoolean,best_selling,product_capital,default_net,alternate_capital,alternate_price,brand_code) SELECT :product_name_ as product_name,:product_price_ as product_price, 0 as checkBoxBoolean,:best_selling_ as best_selling,:product_capital as product_capital,:defaultNet as default_net,:alternate_capital as alternate_capital,:alternate_price as alternate_price,(SELECT brandCloudId FROM brand_table WHERE brand_name = :brand_code_ limit 1) as brand_code WHERE NOT EXISTS (SELECT 1 FROM product_table WHERE product_name = :product_name_)")
     fun insertIfNotExist(product_name_:String,product_price_:Int, product_capital:Int,defaultNet:Double,alternate_capital:Double,alternate_price:Double,best_selling_:Boolean,brand_code_:String)
-    
-    @Query("""
-        UPDATE product_table
-        SET productCloudId =:cloudId
-        WHERE productCloudId=:id
-    """)
-    fun assignProductCloudID(cloudId:Long,id: Long)
 
-    @Query("SELECT * FROM product_table where suplier_id is not null")
-    fun selectAllProductTable(): List<Product>
+
 
     @Query("SELECT productCloudId FROM product_table WHERE product_name=:name")
     fun getProductIdByProductName(name:String):Long

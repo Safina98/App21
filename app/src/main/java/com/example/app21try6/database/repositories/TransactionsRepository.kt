@@ -179,45 +179,19 @@ class TransactionsRepository(application: Application) {
         }
     }
 
-    suspend fun getTransactionsfromAprilToJuli(): List<TransactionDetail>{
-        return withContext(Dispatchers.IO){
-            transDetailDao.selectTransdetailFromAprilToJuly()
-        }
-    }
-    //TODO DELETE LATER
-    suspend fun gettransdetailwithnotnullunit( year:String?): Double {
-        return  withContext(Dispatchers.IO){
-            transDetailDao.sumOfTransDetailWithNonNullUnnit(year)
-        }
-    }
+
+
     suspend fun getMonthlyProductTrend(year:String?,category:String?,product:String?,sp:String?): List<BarChartModel> {
         return  withContext(Dispatchers.IO){
             transDetailDao.getMonthlyProductTrendList(year,category,product,sp)
         }
     }
 
-    //TODO DELETE LATER
-    suspend fun get0ProductCapital(): Int {
-        return  withContext(Dispatchers.IO){
-            transDetailDao.selectProductCapital()
-        }
-    }
-    suspend fun debugList(): Int {
-        return  withContext(Dispatchers.IO){
-            transDetailDao.selectProductCapital()
-        }
-    }
+
     suspend fun getYearlyProductTrend(category: String?,product: String?,sp:String?): List<BarChartModel> {
         return  withContext(Dispatchers.IO){
 
             transDetailDao.getYearlyProductTrendList(category,product,sp)
-        }
-    }
-    //todo delete later
-    suspend fun getWeirdDate(): List<TransactionDetail> {
-        return  withContext(Dispatchers.IO){
-            transDetailDao.fixTransDetailDates()
-            transDetailDao.getWeirdDate()
         }
     }
 

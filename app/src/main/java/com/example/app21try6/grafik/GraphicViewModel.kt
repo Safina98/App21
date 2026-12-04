@@ -207,24 +207,11 @@ class GraphicViewModel(
             val customer=_selectedCustomerProfit.value.takeIf { it  != "ALL"}
             val list=   transRepo.getFilteredProfitBarChart(year,null,null,null)
             val dividedList = list.map { it.copy(value = it.value / 1000000.0) }
-            //sum of product with non null unit
-            val sum = transRepo.gettransdetailwithnotnullunit(year)
-           // Log.i("chartprobs","trans detail with not null unit year $year: ${formatRupiah(sum)}")
             _profitBCModel.value=dividedList
-            val count =transRepo.get0ProductCapital()
-            //Log.i("chartprobs","trans detail with 0 capita: $count")
         }
     }
 
-    fun getDatafromapriltojuly(){
-        viewModelScope.launch {
-            val list =transRepo.getTransactionsfromAprilToJuli()
-            list.forEach {
-                Log.i("UpdateProfit","${Constants.SIMPLE_DATE_FORMATTER.format(it.trans_detail_date)} ${it.trans_item_name}, modal ${it.product_capital}, harga jual ${it.trans_price}")
-            }
 
-        }
-    }
 
     fun filterProductTrend(){
         viewModelScope.launch {

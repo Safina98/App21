@@ -64,7 +64,7 @@ class GraphicProfitFragment : Fragment() {
         }
         spinnerTahun.onItemSelectedListener = spinnerListener
 
-        viewModel.getDatafromapriltojuly()
+
         viewModel.selectedProfitYearSpinner.observe(viewLifecycleOwner){ value->
             viewModel.filterProfitModelList()
 

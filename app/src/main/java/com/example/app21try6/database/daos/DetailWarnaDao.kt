@@ -33,42 +33,6 @@ interface DetailWarnaDao {
     @Update
     fun updateRetail(merchandiseRetail: MerchandiseRetail)
 
-    @Query("""
-        UPDATE detail_warna_table
-        SET dWCloudId =:cloudId
-        WHERE dWCloudId=:id
-    """)
-    fun assignDetailWarnaCloudID(cloudId:Long,id: Long)
-
-    @Query("" +
-            "SELECT *\n" +
-            "    FROM detail_warna_table\n" +
-            "    WHERE dWCloudId IN (\n" +
-            "        SELECT dWCloudId\n" +
-            "        FROM detail_warna_table\n" +
-            "        GROUP BY dWCloudId\n" +
-            "        HAVING COUNT(dWCloudId) > 1\n" +
-            "    )\n" +
-            "    ORDER BY dWCloudId")
-    fun selectAllDetailWarnaTable(): List<DetailWarnaTable>
-
-    @Query("""
-        UPDATE merchandise_table
-        SET mRCloudId =:cloudId
-        WHERE mRCloudId=:id
-    """)
-    fun assignMerchandiseRetailCloudID(cloudId:Long,id:Long)
-
-    @Query("SELECT *\n" +
-            "    FROM merchandise_table\n" +
-            "    WHERE mRCloudId IN (\n" +
-            "        SELECT mRCloudId\n" +
-            "        FROM merchandise_table\n" +
-            "        GROUP BY mRCloudId\n" +
-            "        HAVING COUNT(mRCloudId) > 1\n" +
-            "    )\n" +
-            "    ORDER BY mRCloudId")
-    fun selectAllMerchandiseRetailTable(): List<MerchandiseRetail>
 
     @Query("DELETE FROM detail_warna_table WHERE dWCloudId=:id")
     fun delete(id:Long)

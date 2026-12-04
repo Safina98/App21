@@ -93,27 +93,7 @@ interface SubProductDao {
         update(subProduct)
         updateTransItemName(subProduct.sPCloudId, subProduct.sub_name)
     }
-    @Query("""
-        UPDATE sub_table
-        SET sPCloudId =:cloudId
-        WHERE sPCloudId=:id
-    """)
-    fun assignSubProductCloudID(cloudId:Long,id: Long)
 
-    @Query("SELECT * FROM sub_table ")
-    fun selectAllSubProductTable(): List<SubProduct>
-    @Query("""
-    SELECT *
-    FROM sub_table
-    WHERE sPCloudId IN (
-        SELECT sPCloudId
-        FROM sub_table
-        GROUP BY sPCloudId
-        HAVING COUNT(sPCloudId) > 1
-    )
-    ORDER BY sPCloudId
-""")
-    fun getSubProductsWithDuplicateCloudIds(): List<SubProduct>
 
     @Query("UPDATE sub_table SET needs_syncs = 0 WHERE sPCloudId = :cloudId")
     suspend fun markAsSynced(cloudId: Long)

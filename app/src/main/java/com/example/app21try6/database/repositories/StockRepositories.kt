@@ -54,14 +54,6 @@ class StockRepositories (
         return categoryDao.getName()
     }
 
-    fun getCategoryNameList(): List<Category> {
-        return categoryDao.getCategoryNameByProductId()
-    }
-    suspend fun getCategoryNameById(id:Long):String{
-        return withContext(Dispatchers.IO){
-            categoryDao.getCategoryNameById(id)
-        }
-    }
     suspend fun getCategoryById(id:Long):Category?{
         return withContext(Dispatchers.IO){
             categoryDao.getById(id)
@@ -161,9 +153,7 @@ class StockRepositories (
     suspend fun getAllBrand():List<Brand>{ return withContext(Dispatchers.IO){ brandDao.getAllBrand() } }
     fun getBrandNameListByCategoryName(): LiveData<List<String>>{ return  brandDao.getBrandNameListByCatName()  }
 
-    //todo delete later
-    suspend fun getBrandNameListBySuplierName(suplierName:String): List<SelectableItem>?{ return withContext(
-        Dispatchers.IO){ brandDao.getBrandsBySuplierName(suplierName)  }}
+
     //update brand
     suspend fun updateBrand(brand: Brand){ withContext(Dispatchers.IO){
         brandDao.update(brand)
@@ -198,62 +188,7 @@ class StockRepositories (
         }
     }
 
-    suspend fun assignCloudIdToProductTable(cloudId: Long, id: Long){
-        withContext(Dispatchers.IO){
-            productDao.assignProductCloudID(cloudId, id)
-        }
-    }
 
-    suspend fun getAllProductTable(): List<Product> {
-        return withContext(Dispatchers.IO) {
-            productDao.selectAllProductTable()
-        }
-    }
-
-    suspend fun assignCloudIdToDetailWarnaTable(cloudId: Long, id: Long){
-        withContext(Dispatchers.IO){
-            detailWarnaDao.assignDetailWarnaCloudID(cloudId, id)
-        }
-    }
-
-    suspend fun getAllDetailWarnaTable(): List<DetailWarnaTable> {
-        return withContext(Dispatchers.IO) {
-            detailWarnaDao.selectAllDetailWarnaTable()
-        }
-    }
-
-    suspend fun assignCloudIdToSubProductTable(cloudId: Long, id: Long){
-        withContext(Dispatchers.IO){
-            subProductDao.assignSubProductCloudID(cloudId, id)
-        }
-    }
-
-    suspend fun getAllDSubProductTable(): List<SubProduct> {
-        return withContext(Dispatchers.IO) {
-            subProductDao.selectAllSubProductTable()
-        }
-    }
-
-    suspend fun assignCloudIdToMerchandiseRetailTable(cloudId: Long, id: Long){
-        withContext(Dispatchers.IO){
-            detailWarnaDao.assignMerchandiseRetailCloudID(cloudId, id)
-        }
-    }
-    suspend fun getProductsWithDuplicateCloudIds(): List<Product> {
-        return withContext(Dispatchers.IO) {
-            productDao.getPriductsWithDuplicateCloudIds()
-        }
-    }
-    suspend fun getSubProductWithDuplicateId(): List<SubProduct> {
-        return withContext(Dispatchers.IO) {
-            subProductDao.getSubProductsWithDuplicateCloudIds()
-        }
-    }
-    suspend fun getAllMerchandiseRetailTable(): List<MerchandiseRetail> {
-        return withContext(Dispatchers.IO) {
-            detailWarnaDao.selectAllMerchandiseRetailTable()
-        }
-    }
 
     suspend fun getProductById(id:Long):Product?{
         return withContext(Dispatchers.IO){productDao.getProductById(id)}

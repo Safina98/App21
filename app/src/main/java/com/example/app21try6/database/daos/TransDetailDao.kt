@@ -164,14 +164,7 @@ interface TransDetailDao {
     fun getFilteredProfitBarChartList(year:String?,product:String?,category:String?): List<BarChartModel>
 
 
-    //todo delete later
-    @Query("""
-    SELECT * FROM trans_detail_table
-    WHERE substr(trans_detail_date, 1, 4) = '2026'
-      AND substr(trans_detail_date, 6, 2) BETWEEN '04' AND '07'
-      AND product_capital = 0
-""")
-    fun selectTransdetailFromAprilToJuly(): List<TransactionDetail>
+
 
 
     @Query("""
@@ -215,20 +208,7 @@ interface TransDetailDao {
     """)
     fun getFilteredSubBarChartList(year:String?,month:String?,product:String?,category:String?): List<BarChartModel>
 
-    //TODO DELETE LATER
-    @Query("SELECT" +
-            " SUM (total_price) " +
-            "FROM trans_detail_table " +
-            "WHERE unit IS NOT NULL " +
-            "AND (:year IS NULL OR substr(trans_detail_date, 1, 4) = :year) " +
-            "AND substr(trans_detail_date, 6, 2) BETWEEN '01' AND '03'")
-    fun sumOfTransDetailWithNonNullUnnit(year: String?): Double
 
-    //TODO DELETE LATER
-    @Query("SELECT " +
-            "COUNT (*) " +
-            "FROM trans_detail_table WHERE product_capital==0")
-    fun selectProductCapital():Int
 
     @Query("""
         SELECT
@@ -336,10 +316,7 @@ interface TransDetailDao {
     fun getYearlyProductTrendList(category: String?,product: String?,sp:String?): List<BarChartModel>
 
 
-    //todo delete later
-    @Query("select * from trans_detail_table where " +
-            "substr(trans_detail_date, 1, 4)= '0000' or substr(trans_detail_date, 1, 4) = '0001' or trans_detail_date is null")
-    fun getWeirdDate(): List<TransactionDetail>
+
 
     @Query("""
     UPDATE trans_detail_table
