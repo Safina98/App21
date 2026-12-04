@@ -350,16 +350,10 @@ class PurchaseViewModel(application: Application,
     fun filterProduct(query: String?) {
         viewModelScope.launch {
             resetLogs()
-            val list = mutableListOf<DiscountAdapterModel>()
-
-
             if(!query.isNullOrEmpty()) {
                 queryM.value=query
-
-
             } else {
                 queryM.value=null
-
                 //list.addAll(_unfilteredExpesne.value!!)
             //    _allExpenseFromDb.value =list
             }
@@ -403,7 +397,6 @@ class PurchaseViewModel(application: Application,
             val l =list.toMutableList()
             l.add(0,"ALL")
             _allExpenseCategorName.value=l
-
         }
     }
     fun insertExpense(expenseNamed:String, expenseAmmount:Int?, expenseDate: Date, expenseCatName:String){
@@ -447,8 +440,6 @@ class PurchaseViewModel(application: Application,
     fun updateRv4(){
         viewModelScope.launch {
 
-           // month = getMonthNumber(_selectedMonthSpinner.value)
-           // year = if(_selectedYearSpinner.value=="ALL") null else _selectedYearSpinner.value
            val list = performDataFiltering(monthString, yearString)
 
             _allExpenseFromDb.value = list

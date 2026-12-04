@@ -185,6 +185,7 @@ interface TransDetailDao {
             SELECT sPCloudId FROM sub_table
             WHERE productCloudId = :productId
       )
+      AND product_capital==0
 """)
     suspend fun updateProductCapital(
         newCapital: Int,
@@ -208,6 +209,7 @@ interface TransDetailDao {
       AND (:year IS NULL OR substr(td.trans_detail_date, 1, 4) = :year)
       AND (:product IS NULL OR p.product_name = :product)
       AND (:category IS NULL OR c.category_name = :category)
+      
       GROUP BY s.sub_name
     ORDER BY value DESC
     """)
