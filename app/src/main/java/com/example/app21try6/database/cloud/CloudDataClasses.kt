@@ -1,6 +1,8 @@
 package com.example.app21try6.database.cloud
 
 
+import com.example.app21try6.database.tables.DiscountTable
+import com.example.app21try6.database.tables.SuplierTable
 import com.google.firebase.database.Exclude
 import com.google.firebase.database.IgnoreExtraProperties
 
@@ -160,6 +162,70 @@ data class SummaryCloud(
     @get:Exclude
     var cloudId: String = ""
 )
+
+
+
+@IgnoreExtraProperties
+data class DiscountCloud(
+    var discountName: String = "",
+    var discountValue: Double = 0.0,
+    var discountType: String = "",
+    var minimumQty: Double? = null,
+    var minimumTranscation: Double? = null,
+    var vendibleLevel: String? = null,
+    var custLevel: String? = null,
+    var custTag1: String? = null,
+    var custTag2: String? = null,
+    var discountDuration: Long? = null,
+    var custLocation: String? = null,
+    var discountCloudId: Long = 0L,
+    var isDeleted: Boolean = false,
+    var needsSyncs: Int = 1,
+    var lastUpdated: Long = System.currentTimeMillis(),
+
+    @get:Exclude
+    var cloudId: String = ""
+)
+
+@IgnoreExtraProperties
+data class SuplierCloud(
+    var suplierName: String = "",
+    var suplierLocation: String = "",
+    var isDeleted: Boolean = false,
+    var needsSyncs: Int = 1,
+    var lastUpdated: Long = System.currentTimeMillis(),
+
+    @get:Exclude
+    var cloudId: String = ""
+)
+
+// The cloud key for a discount is discountId, because product_table and sub_table
+// point at discountId (not discountCloudId) through their foreign keys.
+fun DiscountTable.toCloud(): DiscountCloud = DiscountCloud(
+    discountName = discountName,
+    discountValue = discountValue,
+    discountType = discountType,
+    minimumQty = minimumQty,
+    minimumTranscation = minimumTranscation,
+    vendibleLevel = vendibleLevel,
+    custLevel = custLevel,
+    custTag1 = custTag1,
+    custTag2 = custTag2,
+    discountDuration = discountDuration?.time,
+    custLocation = custLocation,
+    discountCloudId = discountCloudId,
+    isDeleted = isDeleted,
+    needsSyncs = needsSyncs,
+    lastUpdated = System.currentTimeMillis()
+).apply { cloudId = discountId.toString() }
+
+fun SuplierTable.toCloud(): SuplierCloud = SuplierCloud(
+    suplierName = suplierName,
+    suplierLocation = suplierLocation,
+    isDeleted = isDeleted,
+    needsSyncs = needsSyncs,
+    lastUpdated = System.currentTimeMillis()
+).apply { cloudId = id.toString() }
 
 
 // Add the rest – I’ll give you all 18 right now if you want, or continue with the main ones first

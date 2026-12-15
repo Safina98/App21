@@ -5,6 +5,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import com.example.app21try6.database.models.BrandProductModel
 import com.example.app21try6.database.models.PurchaseExpenseRow
 import com.example.app21try6.database.models.PurchaseOrderRaw
@@ -115,5 +116,21 @@ interface SuplierDao {
         WHERE productCloudId = :productId
     """)
     suspend fun updateProductSupplier(productId: Long, supplierId: Long)
+
+
+    @Query("SELECT * FROM suplier_table WHERE needs_syncs = 1")
+    suspend fun getAllNeedsSync(): List<SuplierTable>
+
+    @Query("UPDATE suplier_table SET needs_syncs = 0 WHERE id = :id")
+    suspend fun markAsSynced(id: Long)
+
+    @Query("DELETE FROM suplier_table WHERE id = :id")
+    fun deleteById(id: Long)
+
+    @Upsert
+    fun upsertFromCloud(suplier: SuplierTable)
+
+    @Query("SELECT * FROM suplier_table WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): SuplierTable?
 
 }

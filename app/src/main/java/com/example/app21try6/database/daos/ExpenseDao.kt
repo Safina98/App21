@@ -97,6 +97,24 @@ interface ExpenseDao {
 """)
     fun getExpenseByQuery(name: String?, selectedMonth: String?,selectedYear: String?,ceId:Int?,limit:Int,offset: Int): List<DiscountAdapterModel>
 
+
+    @Query("""
+    SELECT SUM(e.expense_ammount)
+    FROM expenses_table e
+    WHERE (:ceId IS NULL OR e.expense_category_id = :ceId)
+      AND (
+            :name IS NULL
+            OR e.expense_name LIKE '%' || :name || '%'
+            OR EXISTS (
+                SELECT 1 FROM inventory_purchase_table ip
+                WHERE ip.expensesId = e.id
+                  AND ip.subProductName LIKE '%' || :name || '%'
+            )
+      )
+      AND (:selectedYear IS NULL OR strftime('%Y', e.expense_date) = :selectedYear)
+      AND (:selectedMonth IS NULL OR strftime('%m', e.expense_date) = :selectedMonth)
+""")
+    fun getExpenseSum(name: String?, selectedMonth: String?, selectedYear: String?, ceId: Int?): Long?
     @Query("SELECT is_keeped FROM expenses_table WHERE id=:eId")
     fun getExpenseIsKeeped(eId:Int): LiveData<Boolean>
     @Query("DELETE FROM expenses_table WHERE id=:id")

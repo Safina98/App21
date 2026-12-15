@@ -61,7 +61,8 @@ class UploadInventories() {
             alternateCapital = product.alternate_capital,
             isDeleted = product.isDeleted,
             needsSyncs = product.needsSyncs,
-            lastUpdated = System.currentTimeMillis()
+            lastUpdated = System.currentTimeMillis(),
+            suplierId = product.suplierId
         ).apply {cloudId=product.productCloudId.toString() }
 
         RealtimeDatabaseSync.upload(TABLENAMES.PRODUCT, cloudProduct.cloudId, cloudProduct)
@@ -83,7 +84,8 @@ class UploadInventories() {
             alternateCapital = product.alternate_capital,
             isDeleted = product.isDeleted,
             needsSyncs = product.needsSyncs,
-            lastUpdated = System.currentTimeMillis()
+            lastUpdated = System.currentTimeMillis(),
+            suplierId = product.suplierId
         ).apply {cloudId=product.productCloudId.toString() }
         return cloudProduct
     }

@@ -99,9 +99,7 @@ class BrandStockFragment : Fragment() {
                         binding.rvProductStock.visibility=View.VISIBLE
                     }
                     layoutOneViews.forEach { it.visibility = View.VISIBLE }
-
                 }
-
                 else {
                     isEnabled = false // Disable callback temporarily
                     requireActivity().onBackPressed() // Trigger default back behavior
@@ -110,6 +108,7 @@ class BrandStockFragment : Fragment() {
             }
         })
         //viewModel.updateSubTable()
+        viewModel.markAllNeedsSync()
 
 
         /////////////////////////////////////Initalizing Adapter/////////////////////////////////

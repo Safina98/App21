@@ -8,13 +8,14 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import com.example.app21try6.database.tables.Category
 import com.example.app21try6.stock.brandstock.CategoryModel
 import com.example.app21try6.stock.brandstock.StockCategoryModel
 
 @Dao
 interface CategoryDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     fun insert(category: Category):Long
     @Update
     fun update(category: Category)

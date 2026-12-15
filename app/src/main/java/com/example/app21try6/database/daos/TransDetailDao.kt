@@ -25,8 +25,6 @@ interface TransDetailDao {
     @Update
     suspend fun updateItemPosition(item: TransactionDetail)
 
-
-
     @Query("""
     SELECT td.*, p.productCloudId, p.product_name,p.discountId as discount_id, p.product_price as product_price
     FROM trans_detail_table td
@@ -163,10 +161,6 @@ interface TransDetailDao {
     """)
     fun getFilteredProfitBarChartList(year:String?,product:String?,category:String?): List<BarChartModel>
 
-
-
-
-
     @Query("""
     UPDATE trans_detail_table
     SET product_capital = :newCapital,
@@ -232,19 +226,6 @@ interface TransDetailDao {
 
 
 
-@Query("""
-       SELECT
-            substr(td.trans_detail_date, 6, 2) AS label,
-            SUM((td.trans_price-td.product_capital)*td.qty*td.unit_qty) AS value
-        FROM trans_detail_table td
-             WHERE
-                (:year IS NULL OR substr(td.trans_detail_date, 1, 4) = :year)
-                AND (:month IS NULL OR substr(td.trans_detail_date, 6, 4) = :month)
-                AND td.unit IS NOT NULL
-      GROUP BY substr(td.trans_detail_date, 6, 2)
-    ORDER BY value DESC
-    """)
-    fun getBigProfitTransDetail(year: String?, month: String?): List<BarChartModel>
 
     @Query("""
        SELECT
@@ -314,9 +295,6 @@ interface TransDetailDao {
     ORDER BY substr(td.trans_detail_date, 1, 4) ASC
     """)
     fun getYearlyProductTrendList(category: String?,product: String?,sp:String?): List<BarChartModel>
-
-
-
 
     @Query("""
     UPDATE trans_detail_table
@@ -427,28 +405,12 @@ interface TransDetailDao {
     """)
     fun getTracketailWarnaModels(query: String,startDate:Date?,endDate:Date?,limit: Int, offset: Int): List<TracketailWarnaModel>
 
-    @Query("""
-        UPDATE trans_detail_table
-        SET tDCloudId =:cloudId
-        WHERE tDCloudId=:id
-    """)
-    fun assignTransactionDetailCloudID(cloudId:Long,id:Long)
+
 
     @Query("SELECT * FROM trans_detail_table")
     fun selectAllTransactionDetailTable(): List<TransactionDetail>
 
-    @Query("""
-    SELECT *
-    FROM trans_detail_table
-    WHERE tDCloudId IN (
-        SELECT tDCloudId
-        FROM trans_detail_table
-        GROUP BY tDCloudId
-        HAVING COUNT(tDCloudId) > 1
-    )
-    ORDER BY tDCloudId
-""")
-    fun getTransactionDetailsWithDuplicateCloudIds(): List<TransactionDetail>
+
     @Query("UPDATE trans_detail_table SET needs_syncs = 0 WHERE tDCloudId = :cloudId")
     suspend fun markAsSynced(cloudId: Long)
 

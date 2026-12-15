@@ -62,11 +62,7 @@ class PurchaseViewModel(application: Application,
     val selectedMonthSpinner:LiveData<String>get()=_selectedMonthSpinner
     private val _isNavigateToPurchase=MutableLiveData<Int?>(null)
     val isNavigateToPurchase:LiveData<Int?> get()=_isNavigateToPurchase
-    val expenseSum = allExpensesFromDB.map{items->
-        //val total = items.sumOf { it.expense_ammount?:0 }
-        val total = items.sumOf { it.expense_ammount?.toLong() ?: 0L }
-        formatRupiah(total.toDouble())
-    }
+    val expenseSum =MutableLiveData<String>("Rp.")
     //purchase
     val suplierDummy= expenseRepo.getAllSuplier()//suplierDao.getAllSuplier()
 
@@ -314,6 +310,13 @@ class PurchaseViewModel(application: Application,
 
 
 //expenses
+
+    fun getExpenseSumFromDB(){
+        viewModelScope.launch {
+           val sum= expenseRepo.getExpenseSum(queryM.value,monthString,yearString,ecId.value)
+            expenseSum.value = formatRupiah(sum?.toDouble())?: "Rp."
+        }
+    }
     fun deleteExpense(model: DiscountAdapterModel){
         viewModelScope.launch {
             val id=model.id
@@ -327,6 +330,7 @@ class PurchaseViewModel(application: Application,
             val id = expenseRepo.getCategoryIdByName(value)//getCEIdByName(value)
             ecId.value = id
             _selectedECSpinner.value = value
+            updateRv4()
         }
     }
     fun setSelectedYearValue(value: String){
@@ -358,6 +362,7 @@ class PurchaseViewModel(application: Application,
             //    _allExpenseFromDb.value =list
             }
             val lislistByName=performDataFiltering(monthString,yearString)//expenseRepo.getExpenseByQuery(query,monthString,yearString,null,limit,offset)
+            getExpenseSumFromDB()
             _allExpenseFromDb.value =lislistByName//distinctList
             //list.addAll(lislistByName)
             //val distinctList = lislistByName.distinctBy { it.id}
@@ -441,6 +446,7 @@ class PurchaseViewModel(application: Application,
         viewModelScope.launch {
 
            val list = performDataFiltering(monthString, yearString)
+            getExpenseSumFromDB()
 
             _allExpenseFromDb.value = list
             _unfilteredExpesne.value=list
@@ -448,8 +454,8 @@ class PurchaseViewModel(application: Application,
     }
     private suspend fun performDataFiltering(startDate: String?, endDate: String?): List<DiscountAdapterModel> {
        return withContext(Dispatchers.IO){
-            expenseRepo.getExpenseByQuery(queryM.value,monthString,yearString,null,limit,offset)
-            val a = expenseRepo.getExpenseByQuery(queryM.value,monthString,yearString,null,limit,offset)//expenseRepo.getFilteredExpense(startDate,endDate,ecId.value,limit,offset)
+            //expenseRepo.getExpenseByQuery(queryM.value,monthString,yearString,ecId.value,limit,offset)
+            val a = expenseRepo.getExpenseByQuery(queryM.value,monthString,yearString,ecId.value,limit,offset)//expenseRepo.getFilteredExpense(startDate,endDate,ecId.value,limit,offset)
             if (a.isNotEmpty()) {
                 offset += limit
             }

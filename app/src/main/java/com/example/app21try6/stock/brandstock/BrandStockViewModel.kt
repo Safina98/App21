@@ -278,4 +278,10 @@ fun getLongClickedProduct(id:Long){
         viewModelJob.cancel()
     }
 
+    fun markAllNeedsSync(){
+        viewModelScope.launch {
+            repository.markUnsycned()
+        }
+    }
+
 }

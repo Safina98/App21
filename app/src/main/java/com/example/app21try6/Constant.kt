@@ -71,7 +71,7 @@ object Constants {
         const val CUSTOMER = "customer_table"
         const val INVENTORY_LOG = "inventory_log_table"
         const val INVENTORY_PURCHASE = "inventory_purchase_table"
-        const val SUPPLIER = "suplier_table"
+        const val SUPLIER = "suplier_table"
         const val DISCOUNT = "discount_table"
     }
 

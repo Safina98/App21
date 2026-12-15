@@ -5,3 +5,10 @@ data class BrandProductModel (
     var parentId:Long?,
     var name:String
 )
+//todo delete later
+data class BrandProductModelNew (
+    var id: Long,
+    var parentId:Long?,
+    var name:String,
+    var parentName: String?
+)

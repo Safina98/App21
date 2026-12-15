@@ -26,23 +26,23 @@ class UniversalSyncWorker(
 
         // Now safe to initialize everything else
         RealtimeDatabaseSync.init(context)
-        Thread {
-            Thread {
-                val db = VendibleDatabase.getInstance(context)
-                RealtimeDatabaseSync.startSyncAllTables(
-                    brandDao    = db.brandDao,
-                    categoryDao = db.categoryDao,
-                    productDao = db.productDao,
-                    sPDao = db.subProductDao,
-                    dWDao = db.detailWarnaDao,
-                    tSDao = db.transSumDao,
-                    tdDao = db.transDetailDao,
-                    summaryDao = db.summaryDbDao
-                )
-            }.start()
+//        Thread {
+//            Thread {
+//                val db = VendibleDatabase.getInstance(context)
+//                RealtimeDatabaseSync.startSyncAllTables(
+//                    brandDao    = db.brandDao,
+//                    categoryDao = db.categoryDao,
+//                    productDao = db.productDao,
+//                    sPDao = db.subProductDao,
+//                    dWDao = db.detailWarnaDao,
+//                    tSDao = db.transSumDao,
+//                    tdDao = db.transDetailDao,
+//                    summaryDao = db.summaryDbDao
+//                )
+//            }.start()
 
 
-        }.start()
+   //     }.start()
 
         //  val categries=db.categoryDao.getPendingSync()
 

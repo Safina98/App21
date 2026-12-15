@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import com.example.app21try6.database.models.BrandProductModel
 import com.example.app21try6.database.models.SelectableItem
 import com.example.app21try6.database.tables.Brand
@@ -13,8 +14,8 @@ import com.example.app21try6.stock.brandstock.ExportModel
 
 @Dao
 interface BrandDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(brand: Brand):Long
+    @Upsert
+    fun insert(brand: Brand): Long
     @Update
     fun update(brand: Brand)
     @Query("SELECT * FROM brand_table WHERE brandCloudId = :id LIMIT 1")
@@ -83,4 +84,21 @@ interface BrandDao {
   //  @Query("INSERT INTO brand_table (brand_name,cath_code) SELECT :brand_name_ as brand_name, (SELECT categoryCloudId FROM category_table WHERE category_name = :caht_name_ limit 1) as cath_code FROM brand_table WHERE NOT EXISTS(SELECT brand_name,cath_code FROM brand_table WHERE brand_name =:brand_name_ AND cath_code = (SELECT categoryCloudId FROM category_table WHERE category_name = :caht_name_ limit 1)) LIMIT 1 ")
     @Query("INSERT INTO brand_table (brand_name,cath_code) SELECT :brand_name_ as brand_name, (SELECT categoryCloudId FROM category_table WHERE category_name = :caht_name_ limit 1) as cath_code WHERE NOT EXISTS (SELECT 1 FROM brand_table WHERE brand_name = :brand_name_)")
     fun insertIfNotExist(brand_name_: String, caht_name_: String)
+
+    @Query("SELECT * FROM brand_table WHERE needs_syncs = 1")
+    suspend fun getAllNeedsSync(): List<Brand>
+
+    @Query("SELECT * FROM brand_table WHERE brandCloudId = :id LIMIT 1")
+    suspend fun getBrandById(id: Long): Brand?
+
+    @Query("SELECT * FROM brand_table WHERE cath_code = :categoryId AND is_deleted = 0")
+    suspend fun getBrandsByCategoryId(categoryId: Long): List<Brand>
+
+    @Query("UPDATE brand_table SET needs_syncs = 1")
+    suspend fun markAllNeedsSync()
+
+    @Query("UPDATE brand_table SET is_deleted = 0")
+    suspend fun markIsDeleted0()
+
+
 }

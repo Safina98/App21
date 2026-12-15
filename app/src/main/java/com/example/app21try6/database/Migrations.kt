@@ -4,6 +4,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 object Migrations {
+
+    val MIGRATION_60_61 = object : Migration(60, 61) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE brand_table ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0")
+
+            // Optional: mark existing brands as unsynced so they get pushed to Firebase once
+            db.execSQL("UPDATE brand_table SET needs_syncs = 1")
+        }
+    }
     val MIGRATION_59_60 = object : Migration(59, 60) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // 1. Recreate suplier_table (empty, so nothing is lost)

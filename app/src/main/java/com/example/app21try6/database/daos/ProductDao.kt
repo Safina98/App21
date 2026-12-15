@@ -7,7 +7,9 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import com.example.app21try6.database.models.BrandProductModel
+import com.example.app21try6.database.models.BrandProductModelNew
 import com.example.app21try6.database.models.ExportStockPriceModel
 import com.example.app21try6.database.models.SelectableItem
 import com.example.app21try6.database.tables.Product
@@ -15,12 +17,21 @@ import com.example.app21try6.database.tables.TransactionDetail
 
 @Dao
 interface ProductDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     fun insert(product: Product)
     @Update
     fun update(product: Product)
     @Query("SELECT productCloudId as id,product_name as name,brand_code as parentId from product_table WHERE (:brandCloudId_ IS NULL OR brand_code = :brandCloudId_)")
     fun getAll(brandCloudId_:Long?): List<BrandProductModel>
+
+    @Query("SELECT " +
+            "p.productCloudId as id," +
+            "p.product_name as name," +
+            "p.brand_code as parentId, " +
+            "b.brand_name as parentName "+
+            "from product_table p JOIN brand_table b ON p.brand_code = b.brandCloudId " +
+            "WHERE (:brandCloudId_ IS NULL OR brand_code = :brandCloudId_)")
+    fun getBrandName(brandCloudId_:Long?): List<BrandProductModelNew>
 
     @Query("SELECT " +
             "productCloudId as id," +
@@ -93,5 +104,15 @@ interface ProductDao {
     ORDER BY p.product_name
 """)
     fun getProductBySuplierName(suplierName: String): List<SelectableItem>?
+    @Query("SELECT * FROM product_table WHERE needs_syncs = 1")
+    suspend fun getAllNeedsSync(): List<Product>
+
+    @Query("SELECT * FROM product_table WHERE brand_code = :brandId AND is_deleted = 0")
+    suspend fun getProductsByBrandId(brandId: Long): List<Product>
+
+    @Query("UPDATE product_table SET needs_syncs = 1")
+    suspend fun markAllNeedsSync()
+    @Query("UPDATE product_table SET is_deleted = 0")
+    suspend fun markIsDeleted0()
 
 }

@@ -62,16 +62,22 @@ class TextGenerator(
                 builder.append(String.format("%-24s\n", item.trans_item_name))
                 if (item.unit ==null){
                     builder.append(String.format("%16.2f %7s %10s\n",  item.qty, x, price))
+                   // builder.append(String.format("%-5.2f %4s %10s  %16s\n",  item.qty, x, price,  formatRupiah(itemTotalPrice)))
                 }
                 else{
                     if (item.unit_qty!=1.0)
                     {
                         builder.append(String.format("%2s %1s %1s %-4s %1s\n",  decimalFormat.format(item.qty),item.unit, unit_qty, x, price))
+
+//                        builder.append(String.format("%2s %1s %1s %-4s %1s\n",  decimalFormat.format(item.qty),item.unit, unit_qty, x, price))
                     }else{
                         builder.append(String.format("%12s %1s  %3s %10s\n",  decimalFormat.format(item.qty),item.unit, x, price))
+                        // builder.append(String.format("%-5s %1s  %3s %10s %16s\n",  decimalFormat.format(item.qty),item.unit, x, price,formatRupiah(itemTotalPrice)))
                     }
                 }
                 builder.append(String.format(" %44s\n", formatRupiah(itemTotalPrice)))
+
+                builder.append(String.format("\n", ))
             }
         }
         // Receipt footer
@@ -150,7 +156,7 @@ class TextGenerator(
                 builder.append(String.format("%-24s\n", item.trans_item_name))
                 //builder.append(String.format("%3.2f   %-3s %3s\n",  item.qty, x, if(item.qty>=1)formatRupiah(item.trans_price.toDouble()) else "-"))
                 if (item.unit ==null){
-                    builder.append(String.format("%3.2f %10s %3s\n",  item.qty, x, if(item.qty>=1) formatRupiah(item.trans_price.toDouble()) else "-"))
+                    builder.append(String.format("%3.2f %10s %1s\n",  item.qty, x, if(item.qty>=1) formatRupiah(item.trans_price.toDouble()) else "-"))
                 }
                 else{
                     if (item.unit_qty!=1.0)

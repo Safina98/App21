@@ -7,13 +7,14 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import com.example.app21try6.database.models.SubWithPriceModel
 import com.example.app21try6.database.tables.Product
 import com.example.app21try6.database.tables.SubProduct
 
 @Dao
 interface SubProductDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     fun insert(subProduct: SubProduct)
     @Update
     fun update(subProduct: SubProduct)
@@ -21,8 +22,7 @@ interface SubProductDao {
     @Query("DELETE FROM sub_table WHERE sPCloudId= :id_")
     fun delete(id_:Long)
 
-    @Query("UPDATE sub_table SET is_checked =:bool  WHERE sub_name =:name")
-    fun update_checkbox(name:String,bool:Int):Int
+
     @Query("UPDATE sub_table SET is_checked =0")
     fun unchecked_allCheckbox()
     @Query("SELECT * FROM sub_table s " +
@@ -97,4 +97,21 @@ interface SubProductDao {
 
     @Query("UPDATE sub_table SET needs_syncs = 0 WHERE sPCloudId = :cloudId")
     suspend fun markAsSynced(cloudId: Long)
+
+        @Query("SELECT * FROM sub_table WHERE needs_syncs = 1")
+    suspend fun getAllNeedsSync(): List<SubProduct>
+
+    @Query("SELECT * FROM sub_table WHERE productCloudId = :productId AND is_deleted = 0")
+    suspend fun getSubProductsByProductId(productId: Long): List<SubProduct>
+
+    @Query("UPDATE sub_table SET needs_syncs = 1")
+    suspend fun markAllNeedsSync()
+
+    @Query("UPDATE sub_table SET is_deleted = 0")
+    suspend fun markIsDeleted0()
+
+
+
+
+
 }

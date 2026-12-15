@@ -162,12 +162,7 @@ interface TransSumDao {
     @Query("SELECT * FROM trans_sum_table ORDER BY trans_date")
     fun getAllTransactionSumList():List<TransactionSummary>
 
-    @Query("""
-        UPDATE trans_sum_table
-        SET tSCloudId =:cloudId
-        WHERE tSCloudId=:id
-    """)
-    fun assignTransactionSummaryCloudID(cloudId:Long,id:Long)
+
 
     @Query("SELECT * FROM trans_sum_table")
     fun selectAllTransactionSummaryTable(): List<TransactionSummary>
@@ -185,24 +180,6 @@ interface TransSumDao {
     ORDER BY value DESC
 """)
     fun getCustomerWithTotalTrans(month:String?,year:String?): List<BarChartModel>
-
-
-    @Query("""
-        SELECT *
-        FROM trans_sum_table
-        WHERE tSCloudId IN (
-            SELECT tSCloudId
-            FROM trans_sum_table
-            GROUP BY tSCloudId
-            HAVING COUNT(tSCloudId) > 1
-        )
-        ORDER BY tSCloudId
-    """)
-    fun getTransactionSummariesWithDuplicateCloudIds(): List<TransactionSummary>
-
-
-
-
 
 
     @Query("UPDATE trans_sum_table SET needs_syncs = 0 WHERE tSCloudId = :cloudId")

@@ -1,68 +1,181 @@
 package com.example.app21try6.utils
 
 import android.util.Log
+import com.example.app21try6.Constants
 import com.example.app21try6.database.cloud.CategoryCloud
 import com.example.app21try6.database.cloud.RealtimeDatabaseSync
+import com.example.app21try6.database.cloud.UploadInventories
+import com.example.app21try6.database.cloud.toCloud
 import com.example.app21try6.database.daos.BrandDao
 import com.example.app21try6.database.daos.CategoryDao
+import com.example.app21try6.database.daos.DiscountDao
+import com.example.app21try6.database.daos.ProductDao
+import com.example.app21try6.database.daos.SubProductDao
+import com.example.app21try6.database.daos.SuplierDao
 
-// 📁 SyncManager.kt
 class SyncManager(
     private val categoryDao: CategoryDao,
     private val brandDao: BrandDao,
-    private val rdbSync: RealtimeDatabaseSync // Your existing singleton
+    private val suplierDao: SuplierDao,
+    private val discountDao: DiscountDao,
+    private val productDao: ProductDao,
+    private val subProductDao: SubProductDao,
+    private val rdbSync: RealtimeDatabaseSync
 ) {
+    private val TAG = RealtimeDatabaseSync.TAG
+    private val uploader = UploadInventories()
 
-    // A list of functions, where each function handles the sync for one table
-    private val syncRoutines: List<suspend () -> Unit> = listOf(
-        { syncCategories() },
-        { syncBrands() },
-        // ... 16 more single-line calls ...
+    private class TableSync(val name: String, val push: suspend (deletePhase: Boolean) -> Unit)
+
+    // ORDER MATTERS: parents first, children after.
+    // category, brand, suplier, discount have no parents.
+    // product needs brand + suplier + discount. sub_table needs product + discount.
+    private val tables = listOf(
+        TableSync("category") { syncCategories(it) },
+        TableSync("brand") { syncBrands(it) },
+        TableSync("suplier") { syncSupliers(it) },
+        TableSync("discount") { syncDiscounts(it) },
+        TableSync("product") { syncProducts(it) },
+        TableSync("sub") { syncSubProducts(it) },
     )
 
-    // Run all sync routines sequentially
     suspend fun syncAllUnsyncedData() {
-        Log.d("SyncManager", "Starting full sync routine.")
-        syncRoutines.forEach { it.invoke() }
-        Log.d("SyncManager", "Finished full sync routine.")
+        Log.d(TAG, "syncAllUnsyncedData START")
+        // Phase 1: inserts and updates, parents first
+        tables.forEach { it.push(false) }
+        // Phase 2: deletes, children first (so a parent is never hard-deleted
+        // locally before its children have been pushed as deleted)
+        tables.asReversed().forEach { it.push(true) }
+        Log.d(TAG, "syncAllUnsyncedData END")
     }
 
     // ------------------------------------------------------------------
-    // Example: A dedicated, reusable sync function for one table
+    // Generic push. In the normal phase it handles non-deleted rows, in the
+    // delete phase it handles soft-deleted rows. Failures are re-thrown so the
+    // caller can fall back to WorkManager.
     // ------------------------------------------------------------------
-    // 📁 SyncManager.kt (Example for Category Sync Routine)
+    private suspend fun <T> pushRows(
+        label: String,
+        tableName: String,
+        rows: List<T>,
+        deletePhase: Boolean,
+        idOf: (T) -> Long,
+        isDeleted: (T) -> Boolean,
+        toCloud: (T) -> Any,
+        markSynced: suspend (Long) -> Unit,
+        deleteLocal: suspend (Long) -> Unit
+    ) {
+        val pending = rows.filter { isDeleted(it) == deletePhase }
+        if (pending.isEmpty()) return
+        Log.d(TAG, "$label (${if (deletePhase) "delete" else "upsert"}): ${pending.size} rows need sync")
 
-    private suspend fun syncCategories() {
-        val unsyncedList = categoryDao.getAllNeedsSync()
-        for (category in unsyncedList) {
+        for (row in pending) {
+            val id = idOf(row)
             try {
-                val cloudObject = CategoryCloud(categoryName = category.category_name)
-                // 1. CALL THE SUSPENDING FUNCTION
-                rdbSync.uploadSuspended( // <-- Using the new function
-                    tableName = "category_table",
-                    cloudId = category.categoryCloudId.toString(),
-                    cloudObject = cloudObject
+                // Suspends until Firebase confirms the write (or fails / times out)
+                rdbSync.uploadSuspended(
+                    tableName = tableName,
+                    cloudId = id.toString(),
+                    cloudObject = toCloud(row)
                 )
-                if (category.isDeleted) {
-                    // LOGIC FOR DELETION (Soft-Delete)
-                    Log.i("SyncManager","SyncManager syncCategory executing delete ${category.categoryCloudId}")
-                    categoryDao.delete(category.categoryCloudId)
-                    Log.d("SyncManager", "Soft-deleting category ${category.categoryCloudId} on cloud.")
+                if (deletePhase) {
+                    // the cloud now has isDeleted = true, so it is safe to remove locally
+                    Log.d(TAG, "$label: removing soft-deleted $id locally")
+                    deleteLocal(id)
+                } else {
+                    markSynced(id)
                 }
-                // 2. ONLY MARK AS SYNCED IF THE UPLOAD SUCCEEDED
-                categoryDao.markAsSynced(category.categoryCloudId)
-
             } catch (e: Exception) {
-                // If the upload failed (e.g., no internet), the exception is caught here.
-                // We just log it and move to the next item. The Worker will catch this failure
-                // and return Result.retry() to re-schedule the entire job.
-                Log.w("SyncManager", "Upload failed for category ${category.categoryCloudId}: ${e.message}")
+                Log.e(TAG, "$label failed for $id: ${e.message}")
+                throw e
             }
         }
     }
-// Repeat this logic for syncBrands() and all other 16 tables.
 
-    private suspend fun syncBrands() {
-        // ... similar logic for BrandDao ...
+    private suspend fun syncCategories(deletePhase: Boolean) {
+        pushRows(
+            label = "syncCategories",
+            tableName = Constants.TABLENAMES.CATEGORY,
+            rows = categoryDao.getAllNeedsSync(),
+            deletePhase = deletePhase,
+            idOf = { it.categoryCloudId },
+            isDeleted = { it.isDeleted },
+            toCloud = { CategoryCloud(categoryName = it.category_name, isDeleted = it.isDeleted) },
+            markSynced = { categoryDao.markAsSynced(it) },
+            deleteLocal = { categoryDao.delete(it) }
+        )
     }
+
+    private suspend fun syncBrands(deletePhase: Boolean) {
+        pushRows(
+            label = "syncBrands",
+            tableName = Constants.TABLENAMES.BRAND,
+            rows = brandDao.getAllNeedsSync(),
+            deletePhase = deletePhase,
+            idOf = { it.brandCloudId },
+            isDeleted = { it.isDeleted },
+            toCloud = { uploader.convertBrandtoBrandCloud(it) },
+            markSynced = { brandDao.markAsSynced(it) },
+            deleteLocal = { brandDao.deleteBrand(it) }
+        )
+    }
+
+    private suspend fun syncSupliers(deletePhase: Boolean) {
+        pushRows(
+            label = "syncSupliers",
+            tableName = Constants.TABLENAMES.SUPLIER,
+            rows = suplierDao.getAllNeedsSync(),
+            deletePhase = deletePhase,
+            idOf = { it.id },
+            isDeleted = { it.isDeleted },
+            toCloud = { it.toCloud() },
+            markSynced = { suplierDao.markAsSynced(it) },
+            deleteLocal = { suplierDao.deleteById(it) }
+        )
+    }
+
+    // discountId is an Int, converted to Long here
+    private suspend fun syncDiscounts(deletePhase: Boolean) {
+        pushRows(
+            label = "syncDiscounts",
+            tableName = Constants.TABLENAMES.DISCOUNT,
+            rows = discountDao.getAllNeedsSync(),
+            deletePhase = deletePhase,
+            idOf = { it.discountId.toLong() },
+            isDeleted = { it.isDeleted },
+            toCloud = { it.toCloud() },
+            markSynced = { discountDao.markAsSynced(it.toInt()) },
+            deleteLocal = { discountDao.deleteById(it.toInt()) }
+        )
+    }
+
+    private suspend fun syncProducts(deletePhase: Boolean) {
+        Log.d(TAG, "sync  product")
+        pushRows(
+            label = "syncProducts",
+            tableName = Constants.TABLENAMES.PRODUCT,
+            rows = productDao.getAllNeedsSync(),
+            deletePhase = deletePhase,
+            idOf = { it.productCloudId },
+            isDeleted = { it.isDeleted },
+            toCloud = { uploader.convertProductToProcuctClout(it) },
+            markSynced = { productDao.markAsSynced(it) },
+            deleteLocal = { productDao.delete(it) }
+        )
+    }
+
+    private suspend fun syncSubProducts(deletePhase: Boolean) {
+        pushRows(
+            label = "syncSubProducts",
+            tableName = Constants.TABLENAMES.SUB_PRODUCT,
+            rows = subProductDao.getAllNeedsSync(),
+            deletePhase = deletePhase,
+            idOf = { it.sPCloudId },
+            isDeleted = { it.isDeleted },
+            toCloud = { uploader.convertSubProductToSubProductCloud(it) },
+            markSynced = { subProductDao.markAsSynced(it) },
+            deleteLocal = { subProductDao.delete(it) }
+        )
+    }
+
 }

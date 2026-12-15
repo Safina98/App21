@@ -7,82 +7,131 @@ import com.example.app21try6.Constants
 import com.example.app21try6.database.daos.BrandDao
 import com.example.app21try6.database.daos.CategoryDao
 import com.example.app21try6.database.daos.DetailWarnaDao
+import com.example.app21try6.database.daos.DiscountDao
 import com.example.app21try6.database.daos.ProductDao
 import com.example.app21try6.database.daos.SubProductDao
 import com.example.app21try6.database.daos.SummaryDbDao
+import com.example.app21try6.database.daos.SuplierDao
 import com.example.app21try6.database.daos.TransDetailDao
 import com.example.app21try6.database.daos.TransSumDao
 import com.example.app21try6.database.tables.Brand
 import com.example.app21try6.database.tables.Category
 import com.example.app21try6.database.tables.DetailWarnaTable
+import com.example.app21try6.database.tables.DiscountTable
 import com.example.app21try6.database.tables.MerchandiseRetail
 import com.example.app21try6.database.tables.Product
 import com.example.app21try6.database.tables.SubProduct
+import com.example.app21try6.database.tables.SuplierTable
 import com.example.app21try6.database.tables.TransactionDetail
 import com.example.app21try6.database.tables.TransactionSummary
-import com.example.app21try6.scheduleImmediateSync
+import com.example.app21try6.utils.SyncScheduler
 import com.google.android.gms.tasks.Tasks
-import com.google.firebase.database.*
+import com.google.firebase.database.ChildEventListener
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.DatabaseReference
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
 import java.util.Date
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+// todo
+// in case of offline data altering, when the device is back online, there are options to choose
+// to keep the offline data or the cloud data
 
 object RealtimeDatabaseSync {
 
+    const val TAG = "firebase_problem"
+    private const val DB_URL =
+        "https://onlineapp21-2679d-default-rtdb.asia-southeast1.firebasedatabase.app/"
+
+    private lateinit var firebaseDb: FirebaseDatabase
     private lateinit var database: DatabaseReference
-    private var isInitialized = false
+    @Volatile private var isInitialized = false
 
-    // --------------------------------------------------------------
-    // 1️⃣ Initialize Firebase Realtime Database
-    // --------------------------------------------------------------
-    fun init(context: Context) {
-        if (isInitialized) return
-        // Enable offline caching BEFORE getInstance()
-        FirebaseDatabase.getInstance().setPersistenceEnabled(true)
-        val correctUrl =
-            "https://onlineapp21-2679d-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    // One shared thread for all Room writes coming from the cloud
+    private val dbExecutor = Executors.newSingleThreadExecutor()
 
-        database = FirebaseDatabase.getInstance(correctUrl).reference
-        isInitialized = true
-
-        Log.e("RDBSync", "Firebase initialized using URL: $correctUrl")
+    private fun runDb(label: String, block: () -> Unit) {
+        dbExecutor.execute {
+            try {
+                block()
+            } catch (e: Exception) {
+                Log.e(TAG, "$label failed: ${e.message}", e)
+            }
+        }
     }
 
     // --------------------------------------------------------------
-    // 2️⃣ Upload data to Firebase (local → cloud)
+    // 1. Initialize Firebase Realtime Database
+    // --------------------------------------------------------------
+    @Synchronized
+    fun init(context: Context) {
+        if (isInitialized) {
+            Log.d(TAG, "init skipped, already initialized")
+            return
+        }
+        try {
+            // Persistence must be set on the SAME instance you use, before any other call on it
+            firebaseDb = FirebaseDatabase.getInstance(DB_URL)
+            firebaseDb.setPersistenceEnabled(true)
+            database = firebaseDb.reference
+            isInitialized = true
+            Log.d(TAG, "init OK, url = $DB_URL")
+        } catch (e: Exception) {
+            Log.e(TAG, "init FAILED: ${e.message}", e)
+        }
+    }
+
+    // --------------------------------------------------------------
+    // 2. Upload data to Firebase (local -> cloud)
     // --------------------------------------------------------------
     fun <T> upload(tableName: String, cloudId: String, cloudObject: T) {
-        if (!isInitialized || cloudId.isEmpty()) return
-
-        database.child(tableName)
-            .child(cloudId)
-            .setValue(cloudObject)
-            .addOnSuccessListener {
-                Log.e("FIREBASE_UPLOAD", "SUCCESS → $tableName/$cloudId")
-            }
+        if (!isInitialized) {
+            Log.e(TAG, "upload ABORTED: not initialized ($tableName/$cloudId)")
+            return
+        }
+        if (cloudId.isEmpty()) {
+            Log.e(TAG, "upload ABORTED: empty cloudId for $tableName")
+            return
+        }
+        Log.d(TAG, "upload START -> $tableName/$cloudId")
+        database.child(tableName).child(cloudId).setValue(cloudObject)
+            .addOnSuccessListener { Log.d(TAG, "upload SUCCESS -> $tableName/$cloudId") }
             .addOnFailureListener { e ->
-                Log.e("FIREBASE_UPLOAD", "FAILED → $tableName/$cloudId", e)
+                Log.e(TAG, "upload FAILED -> $tableName/$cloudId : ${e.message}", e)
             }
     }
 
     suspend fun <T> uploadSuspended(tableName: String, cloudId: String, cloudObject: T) {
-        if (!isInitialized || cloudId.isEmpty()) return
-        try {
-            // Tasks.await() is the key: it suspends the coroutine until the operation completes.
-
-            Tasks.await(
-                database.child(tableName)
-                    .child(cloudId)
-                    .setValue(cloudObject)
-            )
-
-            // If we reach here, Firebase has successfully written the data.
-            Log.e("SyncManager", "CONFIRMED SUCCESS → $tableName/$cloudId")
-        } catch (e: Exception) {
-            // If Tasks.await() throws an exception (e.g., security denied, or network failure),
-            // we log it and throw it again.
-            Log.e("FIREBASE_UPLOAD", "CONFIRMED FAILED → $tableName/$cloudId", e)
-            throw e // Re-throw to signal failure to the SyncManager/Worker
+        if (!isInitialized) {
+            Log.e(TAG, "uploadSuspended ABORTED: not initialized ($tableName/$cloudId)")
+            throw IllegalStateException("RealtimeDatabaseSync not initialized")
         }
+        if (cloudId.isEmpty()) {
+            Log.e(TAG, "uploadSuspended ABORTED: empty cloudId for $tableName")
+            return
+        }
+        try {
+            Log.d(TAG, "uploadSuspended START -> $tableName/$cloudId")
+            // Timeout so the worker doesn't hang forever when offline
+            Tasks.await(
+                database.child(tableName).child(cloudId).setValue(cloudObject),
+                30,
+                TimeUnit.SECONDS
+            )
+            Log.d(TAG, "uploadSuspended CONFIRMED -> $tableName/$cloudId")
+        } catch (e: Exception) {
+            Log.e(TAG, "uploadSuspended FAILED -> $tableName/$cloudId : ${e.message}", e)
+            throw e
+        }
+    }
+
+    /** Writes one test node so you can see it in the console. Remove after testing. */
+    fun debugTestWrite() {
+        Log.d(TAG, "debugTestWrite called, initialized = $isInitialized")
+        upload("debug_test", "1", mapOf("hello" to "world", "time" to System.currentTimeMillis()))
     }
 
     // Delete record in Firebase
@@ -92,11 +141,13 @@ object RealtimeDatabaseSync {
     }
 
     // --------------------------------------------------------------
-    // 3️⃣ Start syncing all cloud → local tables
+    // 3. Start syncing all cloud -> local tables
     // --------------------------------------------------------------
     fun startSyncAllTables(
         brandDao: BrandDao,
         categoryDao: CategoryDao,
+        suplierDao: SuplierDao,
+        discountDao: DiscountDao,
         productDao: ProductDao,
         sPDao: SubProductDao,
         dWDao: DetailWarnaDao,
@@ -104,142 +155,171 @@ object RealtimeDatabaseSync {
         tdDao: TransDetailDao,
         summaryDao: SummaryDbDao
     ) {
-        Log.d("SyncManager", "StartSyncAllTablesStarted")
-        if (!isInitialized) return
-        // category TABLE SYNC
+        if (!isInitialized) {
+            Log.e(TAG, "startSyncAllTables ABORTED: not initialized")
+            return
+        }
+        Log.d(TAG, "startSyncAllTables: attaching listeners")
+        // parents first (listeners still run in parallel, but this is the best-effort order)
         syncCategory(categoryDao)
-        // BRAND TABLE SYNC
         syncBrand(brandDao)
+        syncSuplier(suplierDao)
+        syncDiscount(discountDao)
         syncProduct(productDao)
         syncSubProduct(sPDao)
         syncDetailWarna(dWDao)
         syncMerchandiseRetail(dWDao)
         syncTransactionDetail(tdDao)
         syncTransactionSummary(tSDao)
-
     }
-    fun syncBrand(brandDao: BrandDao){
+
+    fun syncBrand(brandDao: BrandDao) {
         syncTable(
             tableName = Constants.TABLENAMES.BRAND,
             clazz = BrandCloud::class.java,
-
             convertAndSave = { cloud, key ->
-                if(cloud.isDeleted==false){
+                if (!cloud.isDeleted) {
                     val brand = Brand(
-                        brandCloudId = key.toLong(),     // <-- cloud key is primary ID
-                        brand_name = cloud.brandName,    // <-- correct for Brand
-                        cath_code = cloud.cathCode.toLong()       // <-- if your Brand table has this
+                        brandCloudId = key.toLong(),
+                        brand_name = cloud.brandName,
+                        cath_code = cloud.cathCode.toLong(),
+                        needsSyncs = 0 // came from the cloud, so it is already synced
                     )
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            brandDao.insert(brand)           // <-- correct DAO
-                        }catch (ex:Exception){
-                            Log.e("SyncManager", "Upload failed for brand ${brand.brandCloudId}: ${ex.message}")
-                        }
-
-                    }
+                    runDb("insert brand ${brand.brandCloudId}") { brandDao.insert(brand) }
+                } else {
+                    runDb("delete brand $key") { brandDao.deleteBrand(key.toLong()) }
                 }
             },
-
             deleteLocal = { key ->
-                Executors.newSingleThreadExecutor().execute {
-                    brandDao.deleteBrand(key.toLong())   // <-- correct delete
-                }
+                runDb("delete brand $key") { brandDao.deleteBrand(key.toLong()) }
             }
         )
-
     }
-    fun syncCategory(categoryDao: CategoryDao){
-        // CATEGORY TABLE SYNC
+
+    fun syncCategory(categoryDao: CategoryDao) {
         syncTable(
             tableName = Constants.TABLENAMES.CATEGORY,
             clazz = CategoryCloud::class.java,
             convertAndSave = { cloud, key ->
-                Log.i("SyncManager","StartSync ${cloud.categoryName} ${cloud.isDeleted}  $key} ")
-                if (cloud.isDeleted==false){
+                Log.d(TAG, "category from cloud: ${cloud.categoryName} deleted=${cloud.isDeleted} key=$key")
+                if (!cloud.isDeleted) {
                     val category = Category(
                         categoryCloudId = key.toLong(),
                         category_name = cloud.categoryName,
+                        needsSyncs = 0, // came from the cloud, so it is already synced
                         isDeleted = cloud.isDeleted
                     )
-                    Executors.newSingleThreadExecutor().execute {
-                        categoryDao.insert(category)
-                    }
-                }else{
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            Log.i("SyncManager","syncCategory convertAndSave executing delete  ${cloud.categoryName} ${key.toLong()}")
-                            categoryDao.delete(key.toLong())
-                        }catch (e: Exception){
-                            Log.i("SyncManager","failed to delete ${cloud.categoryName} ${cloud.isDeleted}  $key} ")
-                            Log.i("SyncManager","because $e} ")
-                        }
-
-                    }
-
+                    runDb("insert category $key") { categoryDao.insert(category) }
+                } else {
+                    runDb("delete category $key") { categoryDao.delete(key.toLong()) }
                 }
-
             },
             deleteLocal = { key ->
-                Log.i("SyncManager","StartSync all table syncCategory")
-                Executors.newSingleThreadExecutor().execute {
-                    Log.i("SyncManager","syncCategory executing delete ${key.toLong()}")
-                    categoryDao.delete(key.toLong())
-                }
+                runDb("delete category $key") { categoryDao.delete(key.toLong()) }
             }
         )
-
-
     }
-    fun syncProduct(productDao: ProductDao){
+
+    // NEW ---------------------------------------------------------
+    fun syncSuplier(suplierDao: SuplierDao) {
+        syncTable(
+            tableName = Constants.TABLENAMES.SUPLIER,
+            clazz = SuplierCloud::class.java,
+            convertAndSave = { cloud, key ->
+                if (!cloud.isDeleted) {
+                    val suplier = SuplierTable(
+                        id = key.toLong(),
+                        suplierName = cloud.suplierName,
+                        suplierLocation = cloud.suplierLocation,
+                        isDeleted = cloud.isDeleted,
+                        needsSyncs = 0 // came from the cloud, so it is already synced
+                    )
+                    runDb("upsert suplier $key") { suplierDao.upsertFromCloud(suplier) }
+                } else {
+                    runDb("delete suplier $key") { suplierDao.deleteById(key.toLong()) }
+                }
+            },
+            deleteLocal = { key ->
+                runDb("delete suplier $key") { suplierDao.deleteById(key.toLong()) }
+            }
+        )
+    }
+
+    // NEW ---------------------------------------------------------
+    fun syncDiscount(discountDao: DiscountDao) {
+        syncTable(
+            tableName = Constants.TABLENAMES.DISCOUNT,
+            clazz = DiscountCloud::class.java,
+            convertAndSave = { cloud, key ->
+                if (!cloud.isDeleted) {
+                    val discount = DiscountTable(
+                        discountId = key.toInt(), // the cloud key IS the local discountId
+                        discountName = cloud.discountName,
+                        discountValue = cloud.discountValue,
+                        discountType = cloud.discountType,
+                        minimumQty = cloud.minimumQty,
+                        minimumTranscation = cloud.minimumTranscation,
+                        vendibleLevel = cloud.vendibleLevel,
+                        custLevel = cloud.custLevel,
+                        custTag1 = cloud.custTag1,
+                        custTag2 = cloud.custTag2,
+                        discountDuration = cloud.discountDuration?.let { Date(it) },
+                        custLocation = cloud.custLocation,
+                        isDeleted = cloud.isDeleted,
+                        discountCloudId = cloud.discountCloudId,
+                        needsSyncs = 0 // came from the cloud, so it is already synced
+                    )
+                    runDb("upsert discount $key") { discountDao.upsertFromCloud(discount) }
+                } else {
+                    runDb("delete discount $key") { discountDao.deleteById(key.toInt()) }
+                }
+            },
+            deleteLocal = { key ->
+                runDb("delete discount $key") { discountDao.deleteById(key.toInt()) }
+            }
+        )
+    }
+
+    fun syncProduct(productDao: ProductDao) {
         syncTable(
             tableName = Constants.TABLENAMES.PRODUCT,
             clazz = ProductCloud::class.java,
             convertAndSave = { cloud, key ->
-        if (cloud.isDeleted==false){
-            val product = Product(
-                productCloudId = key.toLong(),
-                product_name = cloud.productName,
-                product_price = cloud.productPrice,
-                product_capital = cloud.productCapital,
-                checkBoxBoolean = cloud.checkBoxBoolean,
-                bestSelling = cloud.bestSelling,
-                default_net = cloud.defaultNet,
-                alternate_price = cloud.alternatePrice,
-                brand_code = cloud.brandCode,
-                //cath_code = cloud.cathCode,
-                discountId = cloud.discountId,
-                purchasePrice = cloud.purchasePrice,
-                puchaseUnit = cloud.puchaseUnit,
-                alternate_capital = cloud.alternateCapital,
-                isDeleted = cloud.isDeleted,
-                cloud.needsSyncs,
-                suplierId = cloud.suplierId
-            )
-
-            Executors.newSingleThreadExecutor().execute {
-                try {
-                    productDao.insert(product) // insert or update
-                }catch (e:Exception){
-                    Log.e("SyncManager", "Upload failed for product ${product.productCloudId}: ${e.message}"    )
-
-            } }
-}
-
+                if (!cloud.isDeleted) {
+                    val product = Product(
+                        productCloudId = key.toLong(),
+                        product_name = cloud.productName,
+                        product_price = cloud.productPrice,
+                        product_capital = cloud.productCapital,
+                        checkBoxBoolean = cloud.checkBoxBoolean,
+                        bestSelling = cloud.bestSelling,
+                        default_net = cloud.defaultNet,
+                        alternate_price = cloud.alternatePrice,
+                        brand_code = cloud.brandCode,
+                        //cath_code = cloud.cathCode,
+                        discountId = cloud.discountId,
+                        purchasePrice = cloud.purchasePrice,
+                        puchaseUnit = cloud.puchaseUnit,
+                        alternate_capital = cloud.alternateCapital,
+                        isDeleted = cloud.isDeleted,
+                        needsSyncs = 0, // came from the cloud, so it is already synced
+                        suplierId = cloud.suplierId
+                    )
+                    runDb("insert product ${product.productCloudId}") { productDao.insert(product) }
+                } else {
+                    runDb("delete product $key") { productDao.delete(key.toLong()) }
+                }
             },
             deleteLocal = { key ->
-                Executors.newSingleThreadExecutor().execute {
-                    productDao.delete(key.toLong())   // delete from Room
-                }
+                runDb("delete product $key") { productDao.delete(key.toLong()) }
             }
         )
-
     }
+
     fun syncSubProduct(subProductDao: SubProductDao) {
         syncTable(
             tableName = Constants.TABLENAMES.SUB_PRODUCT,
             clazz = SubProductCloud::class.java,
-
             convertAndSave = { cloud, key ->
                 if (!cloud.isDeleted) {
                     val subProduct = SubProduct(
@@ -254,37 +334,15 @@ object RealtimeDatabaseSync {
                         is_checked = cloud.isChecked,
                         discountId = cloud.discountId,
                         isDeleted = cloud.isDeleted,
-                        needsSyncs = cloud.needsSyncs
+                        needsSyncs = 0 // came from the cloud, so it is already synced
                     )
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            subProductDao.insert(subProduct)
-                        } catch (ex: Exception) {
-                            Log.e(
-                                "SyncManager",
-                                "Upload failed for subProduct ${subProduct.sPCloudId}: ${ex.message}"
-                            )
-                        }
-                    }
-                }else{
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            Log.i("SyncManager","syncCategory convertAndSave executing delete  ${cloud.subName} ${key.toLong()}")
-                            subProductDao.delete(key.toLong())
-                        }catch (e: Exception){
-                            Log.i("SyncManager","failed to delete ${cloud.subName} ${cloud.isDeleted}  $key} ")
-                            Log.i("SyncManager","because $e} ")
-                        }
-
-                    }
-
+                    runDb("insert subProduct ${subProduct.sPCloudId}") { subProductDao.insert(subProduct) }
+                } else {
+                    runDb("delete subProduct $key") { subProductDao.delete(key.toLong()) }
                 }
             },
-
             deleteLocal = { key ->
-                Executors.newSingleThreadExecutor().execute {
-                    subProductDao.delete(key.toLong())
-                }
+                runDb("delete subProduct $key") { subProductDao.delete(key.toLong()) }
             }
         )
     }
@@ -303,36 +361,15 @@ object RealtimeDatabaseSync {
                         ket = cloud.ket,
                         ref = cloud.ref,
                         isDeleted = cloud.isDeleted,
-                        needsSyncs = cloud.needsSyncs
+                        needsSyncs = 0 // came from the cloud, so it is already synced
                     )
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            detailWarnaDao.insert(detailWarna)
-                        } catch (ex: Exception) {
-                            Log.e(
-                                "SyncManager",
-                                "Upload failed for detailWarna ${detailWarna.dWCloudId}: ${ex.message}"
-                            )
-                        }
-                    }
-                }else{
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            Log.i("SyncManager","syncCategory convertAndSave executing delete  ${cloud.batchCount} ${cloud.net} ${key.toLong()}")
-                            detailWarnaDao.delete(key.toLong())
-                        }catch (e: Exception){
-                            Log.i("SyncManager","failed to delete ${cloud.batchCount} ${cloud.net} ${cloud.isDeleted}  $key} ")
-                            Log.i("SyncManager","because $e} ")
-                        }
-
-                    }
-
+                    runDb("insert detailWarna ${detailWarna.dWCloudId}") { detailWarnaDao.insert(detailWarna) }
+                } else {
+                    runDb("delete detailWarna $key") { detailWarnaDao.delete(key.toLong()) }
                 }
             },
             deleteLocal = { key ->
-                Executors.newSingleThreadExecutor().execute {
-                    detailWarnaDao.delete(key.toLong())
-                }
+                runDb("delete detailWarna $key") { detailWarnaDao.delete(key.toLong()) }
             }
         )
     }
@@ -350,27 +387,21 @@ object RealtimeDatabaseSync {
                         ref = cloud.ref,
                         date = Date(cloud.date),
                         isDeleted = cloud.isDeleted,
-                        needsSyncs = cloud.needsSyncs
+                        needsSyncs = 0 // came from the cloud, so it is already synced
                     )
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            detailWarnaDao.insert(merchandiseRetail)
-                        } catch (ex: Exception) {
-                            Log.e(
-                                "SyncManager",
-                                "Upload failed for merchandiseRetail ${merchandiseRetail.mRCloudId}: ${ex.message}"
-                            )
-                        }
+                    runDb("insert merchandiseRetail ${merchandiseRetail.mRCloudId}") {
+                        detailWarnaDao.insert(merchandiseRetail)
                     }
+                } else {
+                    runDb("delete merchandiseRetail $key") { detailWarnaDao.deleteMerchandise(key.toLong()) }
                 }
             },
             deleteLocal = { key ->
-                Executors.newSingleThreadExecutor().execute {
-                    detailWarnaDao.deleteMerchandise(key.toLong())
-                }
+                runDb("delete merchandiseRetail $key") { detailWarnaDao.deleteMerchandise(key.toLong()) }
             }
         )
     }
+
     fun syncTransactionDetail(transDetailDao: TransDetailDao) {
         syncTable(
             tableName = Constants.TABLENAMES.TRANSACTION_DETAIL,
@@ -393,36 +424,17 @@ object RealtimeDatabaseSync {
                         sPCloudId = cloud.sPCloudId,
                         product_capital = cloud.productCapital,
                         isDeleted = cloud.isDeleted,
-                        needsSyncs = cloud.needsSyncs
+                        needsSyncs = 0 // came from the cloud, so it is already synced
                     )
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            transDetailDao.insert(transactionDetail)
-                        } catch (ex: Exception) {
-                            Log.e(
-                                "SyncManager",
-                                "Upload failed for transactionDetail ${transactionDetail.tDCloudId}: ${ex.message}"
-                            )
-                        }
+                    runDb("insert transactionDetail ${transactionDetail.tDCloudId}") {
+                        transDetailDao.insert(transactionDetail)
                     }
-                }else{
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            Log.i("SyncManager","syncCategory convertAndSave executing delete  ${cloud.transItemName} ${key.toLong()}")
-                            transDetailDao.deleteAnItemTransDetail(key.toLong())
-                        }catch (e: Exception){
-                            Log.i("SyncManager","failed to delete ${cloud.transItemName} ${cloud.isDeleted}  $key} ")
-                            Log.i("SyncManager","because $e} ")
-                        }
-
-                    }
-
+                } else {
+                    runDb("delete transactionDetail $key") { transDetailDao.deleteAnItemTransDetail(key.toLong()) }
                 }
             },
             deleteLocal = { key ->
-                Executors.newSingleThreadExecutor().execute {
-                    transDetailDao.deleteAnItemTransDetail(key.toLong())
-                }
+                runDb("delete transactionDetail $key") { transDetailDao.deleteAnItemTransDetail(key.toLong()) }
             }
         )
     }
@@ -448,34 +460,17 @@ object RealtimeDatabaseSync {
                         sum_note = cloud.sumNote,
                         custId = cloud.custId,
                         isDeleted = cloud.isDeleted,
-                        needsSyncs = cloud.needsSyncs
+                        needsSyncs = 0 // came from the cloud, so it is already synced
                     )
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            transSumDao.insertNew(transactionSummary)
-                        } catch (ex: Exception) {
-                            Log.e(
-                                "SyncManager",
-                                "Upload failed for transactionSummary ${transactionSummary.tSCloudId}: ${ex.message}"
-                            )
-                        }
+                    runDb("insert transactionSummary ${transactionSummary.tSCloudId}") {
+                        transSumDao.insertNew(transactionSummary)
                     }
-                }else{
-                    Executors.newSingleThreadExecutor().execute {
-                        try {
-                            Log.i("SyncManager","syncCategory convertAndSave executing delete  ${cloud.custName} ${key.toLong()}")
-                            transSumDao.deleteById(key.toLong())
-                        }catch (e: Exception){
-                            Log.i("SyncManager","failed to delete ${cloud.custName} ${cloud.isDeleted}  $key} ")
-                            Log.i("SyncManager","because $e} ")
-                        }
-
-                    }
-
+                } else {
+                    runDb("delete transactionSummary $key") { transSumDao.deleteById(key.toLong()) }
                 }
             },
             deleteLocal = { key ->
-                Executors.newSingleThreadExecutor().execute {
+                runDb("delete transactionSummary $key") {
                     val summaryToDelete = TransactionSummary(tSCloudId = key.toLong())
                     transSumDao.delete_(summaryToDelete)
                 }
@@ -484,91 +479,80 @@ object RealtimeDatabaseSync {
     }
 
     // --------------------------------------------------------------
-    // 4️⃣ Generic table listener (cloud → local)
+    // 4. Generic table listener (cloud -> local)
     // --------------------------------------------------------------
-    // Inside RealtimeDatabaseSync.kt
-// --------------------------------------------------------------
-// 4️⃣ Generic table listener (cloud → local)
-// --------------------------------------------------------------
-    // RealtimeDatabaseSync.kt (Modified section)
-
     private fun <T> syncTable(
         tableName: String,
         clazz: Class<T>,
         convertAndSave: (T, String) -> Unit,
         deleteLocal: (String) -> Unit
     ) {
+        Log.d(TAG, "attaching listener to $tableName")
         database.child(tableName).addChildEventListener(object : ChildEventListener {
 
-            // 1. MUST BE IMPLEMENTED
             override fun onChildAdded(snapshot: DataSnapshot, previousChildName: String?) {
-                snapshot.getValue(clazz)?.let { data ->
-                    convertAndSave(data, snapshot.key!!)
-                }
+                handle(snapshot, "added")
             }
 
-            // 2. MUST BE IMPLEMENTED
             override fun onChildChanged(snapshot: DataSnapshot, previousChildName: String?) {
-                snapshot.getValue(clazz)?.let { data ->
-                    val key = snapshot.key!!
-                    Log.w("SyncManager", "OnChildChanged")
-                    if (data is CategoryCloud) {
-                        if (data.isDeleted) {
-                            Log.d("SyncManager", "Soft-deleted in cloud: $tableName → $key. Deleting locally.")
-                            deleteLocal(key) // Hard-delete from Room
+                handle(snapshot, "changed")
+            }
 
-                        } else {
-                            convertAndSave(data, key)
-                        }
-                    } else {
-                        convertAndSave(data, key)
+            override fun onChildRemoved(snapshot: DataSnapshot) {
+                Log.d(TAG, "removed from cloud: $tableName -> ${snapshot.key}")
+                snapshot.key?.let {
+                    try {
+                        deleteLocal(it)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "deleteLocal failed for $tableName/$it: ${e.message}", e)
                     }
                 }
             }
 
-            // 3. MUST BE IMPLEMENTED
-            override fun onChildRemoved(snapshot: DataSnapshot) {
-                Log.d("RDBSync", "Deleted from cloud: $tableName → ${snapshot.key}")
-                snapshot.key?.let { deleteLocal(it) }
-            }
-
-            // 4. MUST BE IMPLEMENTED (can be empty)
             override fun onChildMoved(snapshot: DataSnapshot, previousChildName: String?) {
-                // Leave empty if you don't use ordered data
+                // not used
             }
 
-            // 5. MUST BE IMPLEMENTED (can be empty)
             override fun onCancelled(error: DatabaseError) {
-                Log.e("RDBSync", "Database sync cancelled for $tableName.", error.toException())
+                Log.e(
+                    TAG,
+                    "listener CANCELLED for $tableName: code=${error.code} msg=${error.message}"
+                )
+            }
+
+            // Shared by added/changed. Errors are caught so one bad row can't crash the app.
+            private fun handle(snapshot: DataSnapshot, event: String) {
+                val key = snapshot.key ?: return
+                try {
+                    Log.d(TAG, "child $event: $tableName/$key")
+                    snapshot.getValue(clazz)?.let { data -> convertAndSave(data, key) }
+                } catch (e: Exception) {
+                    Log.e(TAG, "child $event FAILED for $tableName/$key: ${e.message}", e)
+                }
             }
         })
     }
-// 📁 RealtimeDatabaseSync.kt (Updated)
-
-// ... existing code (init, upload, deleteById, startSyncAllTables, syncTable) ...
 
     // --------------------------------------------------------------
-// 5️⃣ Start a Firebase Connection Status Listener (New Function)
-// --------------------------------------------------------------
+    // 5. Firebase connection status listener
+    // --------------------------------------------------------------
     fun startConnectionListener(context: Context) {
-        Log.d("SyncManager", "Reconnected to Firebase! Scheduling sync.")
-        if (!isInitialized) return
-
-        val connectedRef = FirebaseDatabase.getInstance().getReference(".info/connected")
-
-        connectedRef.addValueEventListener(object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                val connected = snapshot.getValue(Boolean::class.java) ?: false
-                if (connected) {
-                    Log.d("RDBSync", "Reconnected to Firebase! Scheduling sync.")
-
-                    scheduleImmediateSync(context) // <-- Your code snippet is inside here
+        if (!isInitialized) {
+            Log.e(TAG, "startConnectionListener ABORTED: not initialized")
+            return
+        }
+        val appContext = context.applicationContext
+        firebaseDb.getReference(".info/connected")
+            .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    val connected = snapshot.getValue(Boolean::class.java) ?: false
+                    Log.d(TAG, "connection state changed: connected = $connected")
+                    if (connected) SyncScheduler.scheduleSync(appContext)
                 }
-            }
 
-            override fun onCancelled(error: DatabaseError) {
-                Log.e("RDBSync", "Connection listener cancelled.", error.toException())
-            }
-        })
+                override fun onCancelled(error: DatabaseError) {
+                    Log.e(TAG, "connection listener cancelled: ${error.message}", error.toException())
+                }
+            })
     }
 }
