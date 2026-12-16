@@ -630,7 +630,7 @@ class TransactionDetailViewModel (
 
     fun generateReceiptTextNew(): String {
         textGenerator = TextGenerator(transDetail.value,transSum.value,paymentModel.value,discountTransBySumId.value?.filter { it.discountType!=Constants.DISCTYPE.CASHBACK_NOT_PRINTED })
-        return textGenerator.generateReceiptTextNew()
+        return textGenerator.generateReceiptPrinter()
     }
 
     /******************************************** Navigation**************************************/

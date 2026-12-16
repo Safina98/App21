@@ -32,6 +32,7 @@ import com.example.app21try6.utils.PaginationScrollListener
 import com.google.android.material.datepicker.MaterialDatePicker
 import java.util.Calendar
 import java.util.Date
+import java.util.TimeZone
 
 class AllTransactionsFragment : Fragment() {
     private lateinit var binding: FragmentAllTransactionsBinding
@@ -206,32 +207,62 @@ class AllTransactionsFragment : Fragment() {
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(ContextCompat.getColor(requireContext(), R.color.dialogbtncolor))
     }
     private fun showDateRangePicker() {
-        val picker = MaterialDatePicker.Builder.dateRangePicker()
+        val builder = MaterialDatePicker.Builder.dateRangePicker()
             .setTitleText("Select date range")
-            .build()
 
-        picker.addOnPositiveButtonClickListener { range ->
-            val start = Date(range.first)
-            val end = Date(range.second + 24 * 60 * 60 * 1000 - 1000) // end of the selected day
+        // Pre-select the current range, if there is one
+        val currentStart = viewModel.selectedStartDate.value
+        val currentEnd = viewModel.selectedEndDate.value
+        if (currentStart != null && currentEnd != null) {
+            builder.setSelection(
+                androidx.core.util.Pair(
+                    localToUtcMillis(currentStart),
+                    localToUtcMillis(currentEnd)
+                )
+            )
+        }
 
-            viewModel.setStartAndEndDateRange(start, end)
-            viewModel.updateDateRangeString(start, end)
+        val picker = builder.build()
+
+        picker.addOnPositiveButtonClickListener { selection ->
+            val startUtc = selection.first
+            val endUtc = selection.second
+            viewModel.setStartAndEndDateRange(
+                utcMillisToLocalDate(startUtc, endOfDay = false),
+                utcMillisToLocalDate(endUtc, endOfDay = true)
+            )
+            viewModel.updateDateRangeString(utcMillisToLocalDate(startUtc, endOfDay = false),
+                utcMillisToLocalDate(endUtc, endOfDay = true))
             viewModel.updateRv5()
         }
 
-        // Adjust the dialog height once the dialog window exists
-        picker.lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) {
-                picker.dialog?.window?.apply {
-                    setLayout(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        (resources.displayMetrics.heightPixels * 0.8).toInt() // 80% of screen height
-                    )
-                    setGravity(Gravity.CENTER)
-                }
-            }
-        })
         picker.show(childFragmentManager, "date_range_picker")
+    }
+
+    // The picker returns midnight UTC for the chosen day.
+// Rebuild it in the device timezone so the day doesn't shift.
+    private fun utcMillisToLocalDate(utcMillis: Long, endOfDay: Boolean): Date {
+        val utc = Calendar.getInstance(TimeZone.getTimeZone("Asia/Makassar")).apply { timeInMillis = utcMillis }
+        return Calendar.getInstance().apply {
+            clear()
+            set(
+                utc.get(Calendar.YEAR),
+                utc.get(Calendar.MONTH),
+                utc.get(Calendar.DAY_OF_MONTH),
+                if (endOfDay) 23 else 0,
+                if (endOfDay) 59 else 0,
+                if (endOfDay) 59 else 0
+            )
+        }.time
+    }
+
+    // Reverse direction, for pre-selecting the existing range
+    private fun localToUtcMillis(date: Date): Long {
+        val local = Calendar.getInstance().apply { time = date }
+        return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+        }.timeInMillis
     }
     @RequiresApi(Build.VERSION_CODES.O)
     override fun onResume() {

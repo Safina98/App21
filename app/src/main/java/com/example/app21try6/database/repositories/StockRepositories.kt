@@ -47,7 +47,7 @@ class StockRepositories(private val application: Application) {
     // Cloud push is always: local write (needsSyncs = 1) first, then this.
     // It never blocks and never throws; failures fall back to WorkManager.
     // ------------------------------------------------------------------
-    private fun pushToCloud() = SyncRunner.requestSync(application)
+   // private fun pushToCloud() = SyncRunner.requestSync(application)
 
     // ------------------------------------------------------------------
     // Soft-delete helpers. Call them INSIDE db.withTransaction.
@@ -128,7 +128,7 @@ class StockRepositories(private val application: Application) {
             category.isDeleted = false
             categoryDao.insert(category)
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     suspend fun updateCategory(category: Category) {
@@ -136,7 +136,7 @@ class StockRepositories(private val application: Application) {
             category.needsSyncs = 1
             categoryDao.update(category)
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     //delete category by id (soft delete, children included)
@@ -149,14 +149,14 @@ class StockRepositories(private val application: Application) {
             }
             db.withTransaction { markCategoryTreeDeleted(category) }
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     suspend fun deleteCategory(category: Category) {
         withContext(Dispatchers.IO) {
             db.withTransaction { markCategoryTreeDeleted(category) }
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     ////////////////////////////////////////Brand////////////////////////////////////////////////////////
@@ -168,7 +168,7 @@ class StockRepositories(private val application: Application) {
             brand.isDeleted = false
             brandDao.insert(brand)
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     // get brand recycler view data by categoryId
@@ -190,7 +190,7 @@ class StockRepositories(private val application: Application) {
             brand.needsSyncs = 1
             brandDao.update(brand)
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     //delete brand (soft delete, products and sub products included)
@@ -203,7 +203,7 @@ class StockRepositories(private val application: Application) {
             }
             db.withTransaction { markBrandTreeDeleted(brand) }
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     //get brand id by product id
@@ -285,7 +285,7 @@ class StockRepositories(private val application: Application) {
             product.needsSyncs = 1
             productDao.update(product)
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     //delete product (soft delete, sub products included)
@@ -298,7 +298,7 @@ class StockRepositories(private val application: Application) {
             }
             db.withTransaction { markProductTreeDeleted(product) }
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     suspend fun insertProduct(product: Product) {
@@ -308,7 +308,7 @@ class StockRepositories(private val application: Application) {
             product.isDeleted = false
             productDao.insert(product)
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     suspend fun getBProductNameListBySuplierName(suplierName: String): List<SelectableItem>? {
@@ -329,14 +329,14 @@ class StockRepositories(private val application: Application) {
             subProduct.needsSyncs = 1
             subProductDao.update(subProduct)
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     suspend fun deleteSubProduct(subProduct: SubProduct) {
         withContext(Dispatchers.IO) {
             markSubDeleted(subProduct)
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     suspend fun insertSubProduct(subProduct: SubProduct) {
@@ -346,7 +346,7 @@ class StockRepositories(private val application: Application) {
             subProduct.isDeleted = false
             subProductDao.insert(subProduct)
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     suspend fun updateSubName(subProduct: SubProduct) {
@@ -354,7 +354,7 @@ class StockRepositories(private val application: Application) {
             subProduct.needsSyncs = 1
             subProductDao.updateSubProductAndTransDetail(subProduct)
         }
-        pushToCloud()
+        //pushToCloud()
     }
 
     // is_checked is UI state; this bulk update intentionally does not trigger a sync
@@ -403,20 +403,20 @@ class StockRepositories(private val application: Application) {
             try {
                 val dWCloud =
                     UploadInventories().convertDetailWarnaToDetailWarnaCloud(detailWarnaTable)
-                RealtimeDatabaseSync.uploadSuspended(
-                    tableName = Constants.TABLENAMES.DETAIL_WARNA,
-                    cloudId = detailWarnaTable.dWCloudId.toString(),
-                    cloudObject = dWCloud
-                )
+//                RealtimeDatabaseSync.uploadSuspended(
+//                    tableName = Constants.TABLENAMES.DETAIL_WARNA,
+//                    cloudId = detailWarnaTable.dWCloudId.toString(),
+//                    cloudObject = dWCloud
+//                )
                 detailWarnaDao.markDetailWarnaAsSynced(detailWarnaTable.dWCloudId)
                 val mRCLoud = UploadInventories().convertMerchandiseRetailToMerchandiseRetailCloud(
                     merchandiseRetail!!
                 )
-                RealtimeDatabaseSync.upload(
-                    tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
-                    cloudId = merchandiseRetail.mRCloudId.toString(),
-                    cloudObject = mRCLoud
-                )
+//                RealtimeDatabaseSync.upload(
+//                    tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
+//                    cloudId = merchandiseRetail.mRCloudId.toString(),
+//                    cloudObject = mRCLoud
+//                )
 
                 detailWarnaDao.markMerhcandiseRetailAsSynced(merchandiseRetail.mRCloudId)
 
@@ -449,11 +449,11 @@ class StockRepositories(private val application: Application) {
             try {
                 val dWCloud =
                     UploadInventories().convertDetailWarnaToDetailWarnaCloud(detailWarnaTable)
-                RealtimeDatabaseSync.uploadSuspended(
-                    tableName = Constants.TABLENAMES.DETAIL_WARNA,
-                    cloudId = detailWarnaTable.dWCloudId.toString(),
-                    cloudObject = dWCloud
-                )
+//                RealtimeDatabaseSync.uploadSuspended(
+//                    tableName = Constants.TABLENAMES.DETAIL_WARNA,
+//                    cloudId = detailWarnaTable.dWCloudId.toString(),
+//                    cloudObject = dWCloud
+//                )
                 detailWarnaDao.markDetailWarnaAsSynced(detailWarnaTable.dWCloudId)
 
                 merchandiseRetailList.forEach { merchandiseRetail ->
@@ -463,11 +463,11 @@ class StockRepositories(private val application: Application) {
                         UploadInventories().convertMerchandiseRetailToMerchandiseRetailCloud(
                             merchandiseRetail!!
                         )
-                    RealtimeDatabaseSync.upload(
-                        tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
-                        cloudId = merchandiseRetail.mRCloudId.toString(),
-                        cloudObject = mRCLoud
-                    )
+//                    RealtimeDatabaseSync.upload(
+//                        tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
+//                        cloudId = merchandiseRetail.mRCloudId.toString(),
+//                        cloudObject = mRCLoud
+//                    )
                     Log.i(TAG, "MerchandiseRetail $mRCLoud")
                     delay(1)
 
@@ -503,19 +503,19 @@ class StockRepositories(private val application: Application) {
             val cloudObject = uploadInventory.convertDetailWarnaToDetailWarnaCloud(detailWarnaTable)
             cloudObject.isDeleted = true
 
-            RealtimeDatabaseSync.uploadSuspended(
-                tableName = Constants.TABLENAMES.DETAIL_WARNA,
-                cloudId = detailWarnaTable.dWCloudId.toString(),
-                cloudObject = cloudObject
-            )
-            val mRCLoud =
-                uploadInventory.convertMerchandiseRetailToMerchandiseRetailCloud(merchandiseRetail!!)
-            RealtimeDatabaseSync.upload(
-                tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
-                cloudId = merchandiseRetail.mRCloudId.toString(),
-                cloudObject = mRCLoud
-            )
-            detailWarnaDao.markMerhcandiseRetailAsSynced(merchandiseRetail.mRCloudId)
+//            RealtimeDatabaseSync.uploadSuspended(
+//                tableName = Constants.TABLENAMES.DETAIL_WARNA,
+//                cloudId = detailWarnaTable.dWCloudId.toString(),
+//                cloudObject = cloudObject
+//            )
+//            val mRCLoud =
+//                uploadInventory.convertMerchandiseRetailToMerchandiseRetailCloud(merchandiseRetail!!)
+//            RealtimeDatabaseSync.upload(
+//                tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
+//                cloudId = merchandiseRetail.mRCloudId.toString(),
+//                cloudObject = mRCLoud
+//            )
+//            detailWarnaDao.markMerhcandiseRetailAsSynced(merchandiseRetail.mRCloudId)
         }
     }
 
@@ -534,25 +534,25 @@ class StockRepositories(private val application: Application) {
             val cloudObject = uploadInventory.convertDetailWarnaToDetailWarnaCloud(detailWarnaTable)
             cloudObject.isDeleted = true
 
-            RealtimeDatabaseSync.uploadSuspended(
-                tableName = Constants.TABLENAMES.DETAIL_WARNA,
-                cloudId = detailWarnaTable.dWCloudId.toString(),
-                cloudObject = cloudObject
-            )
-            merchandiseRetailList.forEach { merchandiseRetail ->
-                merchandiseRetail?.mRCloudId = IdGenerator.next()
-                val mRCLoud = UploadInventories().convertMerchandiseRetailToMerchandiseRetailCloud(
-                    merchandiseRetail!!
-                )
-                RealtimeDatabaseSync.upload(
-                    tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
-                    cloudId = merchandiseRetail.mRCloudId.toString(),
-                    cloudObject = mRCLoud
-                )
-                detailWarnaDao.markMerhcandiseRetailAsSynced(merchandiseRetail.mRCloudId)
-                delay(1)
-
-            }
+//            RealtimeDatabaseSync.uploadSuspended(
+//                tableName = Constants.TABLENAMES.DETAIL_WARNA,
+//                cloudId = detailWarnaTable.dWCloudId.toString(),
+//                cloudObject = cloudObject
+//            )
+//            merchandiseRetailList.forEach { merchandiseRetail ->
+//                merchandiseRetail?.mRCloudId = IdGenerator.next()
+//                val mRCLoud = UploadInventories().convertMerchandiseRetailToMerchandiseRetailCloud(
+//                    merchandiseRetail!!
+//                )
+//                RealtimeDatabaseSync.upload(
+//                    tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
+//                    cloudId = merchandiseRetail.mRCloudId.toString(),
+//                    cloudObject = mRCLoud
+//                )
+//                detailWarnaDao.markMerhcandiseRetailAsSynced(merchandiseRetail.mRCloudId)
+//                delay(1)
+//
+//            }
         }
     }
     suspend fun insertDetailWarnaFromPurchase(
@@ -615,11 +615,11 @@ class StockRepositories(private val application: Application) {
             cloudObject.isDeleted = true
             detailWarnaDao.deleteMerchandise(id)
 
-            RealtimeDatabaseSync.uploadSuspended(
-                tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
-                cloudId = mRTable.mRCloudId.toString(),
-                cloudObject = cloudObject
-            )
+//            RealtimeDatabaseSync.uploadSuspended(
+//                tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
+//                cloudId = mRTable.mRCloudId.toString(),
+//                cloudObject = cloudObject
+//            )
 
         }
     }
@@ -631,11 +631,11 @@ class StockRepositories(private val application: Application) {
             val mRCLoud = UploadInventories().convertMerchandiseRetailToMerchandiseRetailCloud(
                 merchandiseRetail
             )
-            RealtimeDatabaseSync.uploadSuspended(
-                tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
-                cloudId = merchandiseRetail.mRCloudId.toString(),
-                cloudObject = mRCLoud
-            )
+//            RealtimeDatabaseSync.uploadSuspended(
+//                tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
+//                cloudId = merchandiseRetail.mRCloudId.toString(),
+//                cloudObject = mRCLoud
+//            )
             detailWarnaDao.markMerhcandiseRetailAsSynced(merchandiseRetail.mRCloudId)
 
         }
@@ -652,20 +652,20 @@ class StockRepositories(private val application: Application) {
             val dTCloud = UploadInventories().convertTransactionDetailToTransactionDetailCloud(
                 transactionDetail
             )
-            RealtimeDatabaseSync.uploadSuspended(
-                tableName = Constants.TABLENAMES.TRANSACTION_DETAIL,
-                cloudId = transactionDetail.tDCloudId.toString(),
-                cloudObject = dTCloud
-            )
+//            RealtimeDatabaseSync.uploadSuspended(
+//                tableName = Constants.TABLENAMES.TRANSACTION_DETAIL,
+//                cloudId = transactionDetail.tDCloudId.toString(),
+//                cloudObject = dTCloud
+//            )
             detailWarnaDao.markTransactionDetailAsSynced(transactionDetail.tDCloudId)
             val mRCLoud = UploadInventories().convertMerchandiseRetailToMerchandiseRetailCloud(
                 merchandiseRetail
             )
-            RealtimeDatabaseSync.uploadSuspended(
-                tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
-                cloudId = merchandiseRetail.mRCloudId.toString(),
-                cloudObject = mRCLoud
-            )
+//            RealtimeDatabaseSync.uploadSuspended(
+//                tableName = Constants.TABLENAMES.MERCHANDISE_RETAIL,
+//                cloudId = merchandiseRetail.mRCloudId.toString(),
+//                cloudObject = mRCLoud
+//            )
             detailWarnaDao.markMerhcandiseRetailAsSynced(merchandiseRetail.mRCloudId)
         }
     }
@@ -686,7 +686,7 @@ class StockRepositories(private val application: Application) {
             }
         }
         // push whatever the import created (see the note about CSV IDs below)
-        pushToCloud()
+        //pushToCloud()
     }
 
     private suspend fun insertBatch(batch: List<List<String>>) {
