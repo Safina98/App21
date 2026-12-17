@@ -199,9 +199,7 @@ class AllTransactionsFragment : Fragment() {
             .setNegativeButton("Cancel", null)
             .create()
         dialog.setOnDismissListener {
-
         }
-
         dialog.show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(ContextCompat.getColor(requireContext(), R.color.dialogbtncolor))
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(ContextCompat.getColor(requireContext(), R.color.dialogbtncolor))
@@ -221,7 +219,6 @@ class AllTransactionsFragment : Fragment() {
                 )
             )
         }
-
         val picker = builder.build()
 
         picker.addOnPositiveButtonClickListener { selection ->

@@ -47,7 +47,6 @@ class TransactionActiveFragment : Fragment() {
     private lateinit var binding: FragmentTransactionActiveBinding
     private val viewModel:TransactionActiveViewModel by viewModels()
     private val PERMISSION_REQUEST_CODE = 200
-
     //insert csv
     var resultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         Log.i("Insert Csv", "result Launcher")
@@ -73,7 +72,6 @@ class TransactionActiveFragment : Fragment() {
             }
         }
     }
-
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?,
                               savedInstanceState: Bundle?): View {
@@ -113,8 +111,6 @@ class TransactionActiveFragment : Fragment() {
             }
            // binding.starShowerView.startStarShower()
         }
-
-
 
         val act = activity as AppCompatActivity?
         if (act!!.supportActionBar != null) {
