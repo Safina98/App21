@@ -95,27 +95,12 @@ interface SuplierDao {
     ): List<PurchaseOrderRaw>
 
 
-    @Query("""
-        SELECT sp.productCloudId AS productCloudId,
-               e.expense_name    AS expenseName,
-               e.expense_date    AS expenseDate
-        FROM inventory_purchase_table ip
-        INNER JOIN sub_table sp      ON sp.sPCloudId = ip.sPCloudId
-        INNER JOIN product_table p   ON sp.productCloudId = p.productCloudId 
-        INNER JOIN expenses_table e  ON e.id = ip.expensesId
-        WHERE p.suplier_id is null
-    """)
-    suspend fun getPurchaseExpenseRows(): List<PurchaseExpenseRow>
+
 
     @Query("SELECT * FROM suplier_table WHERE is_deleted = 0")
     suspend fun getAllSuppliers(): List<SuplierTable>
 
-    @Query("""
-        UPDATE product_table
-        SET suplier_id = :supplierId, needs_syncs = 1
-        WHERE productCloudId = :productId
-    """)
-    suspend fun updateProductSupplier(productId: Long, supplierId: Long)
+
 
 
     @Query("SELECT * FROM suplier_table WHERE needs_syncs = 1")
@@ -124,8 +109,7 @@ interface SuplierDao {
     @Query("UPDATE suplier_table SET needs_syncs = 0 WHERE id = :id")
     suspend fun markAsSynced(id: Long)
 
-    @Query("DELETE FROM suplier_table WHERE id = :id")
-    fun deleteById(id: Long)
+
 
     @Upsert
     fun upsertFromCloud(suplier: SuplierTable)

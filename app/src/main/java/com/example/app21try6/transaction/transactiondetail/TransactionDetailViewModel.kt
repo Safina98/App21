@@ -480,7 +480,7 @@ class TransactionDetailViewModel (
                         val merchandiseRetail = detailWarnaModel?.let { createMerchandiseRetail(it) }
                         merchandiseRetailList.add(merchandiseRetail)
                     }
-                    //val merchandiseRetail = detailWarnaModel?.let { createMerchandiseRetail(it) }
+
                     if (detailWarnaTable.batchCount>0)
                         stockRepo.updateDetailWarna(detailWarnaTable,inventoryLog,merchandiseRetailList)
                     else

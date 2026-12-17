@@ -91,7 +91,7 @@ interface DetailWarnaDao {
     @Query("UPDATE detail_warna_table SET needs_syncs = 0 WHERE dWCloudId = :cloudId")
     suspend fun markDetailWarnaAsSynced(cloudId: Long)
     @Query("UPDATE merchandise_table SET needs_syncs = 0 WHERE mRCloudId = :cloudId")
-    suspend fun markMerhcandiseRetailAsSynced(cloudId: Long)
+    suspend fun markMerhcandiseRetailAsSynced(cloudId: Long?)
     @Query("UPDATE trans_detail_table SET needs_syncs = 0 WHERE tDCloudId = :cloudId")
     suspend fun markTransactionDetailAsSynced(cloudId: Long)
 
@@ -128,8 +128,6 @@ interface DetailWarnaDao {
     }
     @Transaction
     fun deleteDetailWarnaAndInsertLog(detailWarna: DetailWarnaTable, inventoryLog: InventoryLog, merchandiseRetail: List<MerchandiseRetail?>){
-        //insertLog(inventoryLog)
-        //update(detailWarna)
         delete(detailWarna.dWCloudId)
         merchandiseRetail.forEach {
             if (it!=null) {

@@ -3,14 +3,10 @@ package com.example.app21try6.database.repositories
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.LiveData
-import com.example.app21try6.Constants
 import com.example.app21try6.Constants.TABLENAMES
 import com.example.app21try6.database.VendibleDatabase
-import com.example.app21try6.database.cloud.RealtimeDatabaseSync
-import com.example.app21try6.database.cloud.UploadInventories
 import com.example.app21try6.database.models.BarChartModel
 import com.example.app21try6.database.models.ProductModusModel
-import com.example.app21try6.database.models.ProfitDebugModel
 import com.example.app21try6.database.models.TracketailWarnaModel
 import com.example.app21try6.database.tables.TransactionDetail
 import com.example.app21try6.database.tables.TransactionSummary
@@ -23,7 +19,7 @@ import kotlinx.coroutines.withContext
 import java.util.Date
 
 class TransactionsRepository(application: Application) {
-    private val uploadInventory= UploadInventories()
+
     private val transDetailDao= VendibleDatabase.getInstance(application).transDetailDao
     private val transSumDao=VendibleDatabase.getInstance(application).transSumDao
 
@@ -73,11 +69,7 @@ class TransactionsRepository(application: Application) {
     }
     suspend fun insertTransDetail(transDetail: TransactionDetail):Long{
        return withContext(Dispatchers.IO){
-           transDetail.tDCloudId= System.currentTimeMillis()
-           val id = transDetailDao.insert(transDetail)
-           val transDetailCloud=uploadInventory.convertTransactionDetailToTransactionDetailCloud(transDetail)
-           RealtimeDatabaseSync.upload(TABLENAMES.TRANSACTION_DETAIL, transDetailCloud.cloudId.toString(), transDetailCloud)
-           id
+         transDetailDao.insert(transDetail)
         }
     }
     suspend fun deleteTransDetail(sum_id:Long,name:String){
@@ -89,35 +81,11 @@ class TransactionsRepository(application: Application) {
         withContext(Dispatchers.IO){
             val tDTable=transDetailDao.selectTransDetailById(id)
             transDetailDao.deleteAnItemTransDetail(id)
-            val softDeletedtD = tDTable.copy(isDeleted = true, needsSyncs = 1)
-            val cloudObject = uploadInventory.convertTransactionDetailToTransactionDetailCloud(tDTable)
-            //detailWarnaDao.deleteMerchandise(id)
-            //detailWarnaDao.updateRetail(softDeletedmR)
-            transDetailDao.update(softDeletedtD)
-            cloudObject.isDeleted=true
-
-            // Use your uploadSuspended method
-//            RealtimeDatabaseSync.uploadSuspended(
-//                tableName = Constants.TABLENAMES.TRANSACTION_DETAIL,
-//                cloudId = tDTable.tDCloudId.toString(), // Assuming localId is used as cloudId
-//                cloudObject = cloudObject
-//            )
         }
     }
     suspend fun updateTransDetail(transdetail: TransactionDetail){
         withContext(Dispatchers.IO){
             transDetailDao.update(transdetail)
-            try {
-                val tDCloud= uploadInventory.convertTransactionDetailToTransactionDetailCloud(transdetail)
-//                RealtimeDatabaseSync.uploadSuspended( // <-- Using the new function
-//                    tableName = Constants.TABLENAMES.TRANSACTION_DETAIL,
-//                    cloudId = transdetail.tDCloudId.toString(),
-//                    cloudObject = tDCloud
-//                )
-                transDetailDao.markAsSynced(tDCloud.tSCloudId)
-            } catch (e: Exception) {
-                Log.w("SyncManager", "Upload failed for category ${transdetail.tDCloudId}: ${e.message}")
-            }
         }
     }
     suspend fun getFilteredProductBarChart(month: String?, year:String?, product:String?, category:String?): List<BarChartModel> {
@@ -187,20 +155,7 @@ class TransactionsRepository(application: Application) {
     }
     suspend fun updateTransactionSummary(transSum: TransactionSummary){
         withContext(Dispatchers.IO){
-            transSum.needsSyncs=1
             transSumDao.update(transSum)
-            try {
-                val tSCloud= uploadInventory.convertTransactionSummaryToTransactionSummaryCloud(transSum)
-//                RealtimeDatabaseSync.uploadSuspended( // <-- Using the new function
-//                    tableName = Constants.TABLENAMES.TRANSACTION_SUMMARY,
-//                    cloudId = transSum.tSCloudId.toString(),
-//                    cloudObject = tSCloud
-//                )
-               transSumDao.markAsSynced(transSum.tSCloudId)
-
-            } catch (e: Exception) {
-                Log.w("SyncManager", "Upload failed for transaction Summary ${transSum.tSCloudId}: ${e.message}")
-            }
         }
     }
     suspend fun getTransactionCount(name: String?,startDate:Date?,endDate:Date?):Int?{
@@ -211,11 +166,7 @@ class TransactionsRepository(application: Application) {
     }
     suspend fun insertNewSumAndGetId(transactionSummary: TransactionSummary):Long{
         return withContext(Dispatchers.IO){
-            transactionSummary.tSCloudId= System.currentTimeMillis()
-            val id =transSumDao.insertNew(transactionSummary)
-            val tSCloud=uploadInventory.convertTransactionSummaryToTransactionSummaryCloud(transactionSummary)
-            RealtimeDatabaseSync.upload(TABLENAMES.TRANSACTION_SUMMARY, tSCloud.cloudId.toString(), tSCloud)
-            id
+            transSumDao.insertNew(transactionSummary)
         }
     }
 
@@ -223,18 +174,9 @@ class TransactionsRepository(application: Application) {
         withContext(Dispatchers.IO){
             //transSumDao.delete_(*list.toTypedArray())
             list.forEach {tSTable->
-                val softDeletedtS = tSTable.copy(isDeleted = true, needsSyncs = 1)
-                val cloudObject = uploadInventory.convertTransactionSummaryToTransactionSummaryCloud(tSTable)
-                cloudObject.isDeleted=true
-                //detailWarnaDao.deleteMerchandise(id)
-                transSumDao.update(softDeletedtS)
+
                 transSumDao.deleteById(tSTable.tSCloudId)
-                // Use your uploadSuspended method
-//                RealtimeDatabaseSync.uploadSuspended(
-//                    tableName = Constants.TABLENAMES.TRANSACTION_SUMMARY,
-//                    cloudId = tSTable.tSCloudId.toString(), // Assuming localId is used as cloudId
-//                    cloudObject = cloudObject
-//                )
+
             }
         }
     }

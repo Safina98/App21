@@ -4,14 +4,13 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.LiveData
 import com.example.app21try6.database.VendibleDatabase
-import com.example.app21try6.database.cloud.RealtimeDatabaseSync
+
 import com.example.app21try6.database.models.PaymentModel
 import com.example.app21try6.database.tables.CustomerTable
 import com.example.app21try6.database.tables.DiscountTable
 import com.example.app21try6.database.tables.DiscountTransaction
 import com.example.app21try6.database.tables.Payment
 import com.example.app21try6.statement.DiscountAdapterModel
-import com.example.app21try6.utils.SyncRunner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -19,7 +18,7 @@ import kotlinx.coroutines.withContext
 class DiscountRepository(
     private val application: Application
 ) {
-    private val TAG = RealtimeDatabaseSync.TAG
+
 
     private val customerDao = VendibleDatabase.getInstance(application).customerDao
     private val discountTransDao = VendibleDatabase.getInstance(application).discountTransDao
@@ -27,7 +26,7 @@ class DiscountRepository(
     private val paymentDao = VendibleDatabase.getInstance(application).paymentDao
 
     // Local write first (needsSyncs = 1), then this. Never blocks, never throws.
-    private fun pushToCloud() = SyncRunner.requestSync(application)
+
 
     //.................................Discount (synced)................................................
     suspend fun insertDiscount(discountTable: DiscountTable) {
@@ -36,21 +35,16 @@ class DiscountRepository(
             discountTable.isDeleted = false
             discountDao.insert(discountTable)
         }
-        pushToCloud()
+
     }
 
     // Soft delete: the row is marked deleted, pushed, then removed locally once Firebase confirms.
     // Note: discountName is unique, so the same name can't be re-created until that sync completes.
     suspend fun deleteDiscountFromDB(id: Int) {
         withContext(Dispatchers.IO) {
-            val row = discountDao.getById(id)
-            if (row == null) {
-                Log.w(TAG, "deleteDiscountFromDB: $id not found")
-                return@withContext
-            }
-            discountDao.update(row.copy(isDeleted = true, needsSyncs = 1))
+            discountDao.delete(id)
         }
-        pushToCloud()
+
     }
 
     suspend fun updateDiscountFromDB(discountTable: DiscountTable) {
@@ -58,7 +52,7 @@ class DiscountRepository(
             discountTable.needsSyncs = 1
             discountDao.update(discountTable)
         }
-        pushToCloud()
+
     }
     fun getAllDicountName(): LiveData<List<String>> {
         return discountDao.getAllDiscountName()

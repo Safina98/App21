@@ -22,12 +22,8 @@ import com.example.app21try6.Constants
 import com.example.app21try6.R
 import com.example.app21try6.ToolbarUtil
 import com.example.app21try6.database.models.BrandProductModel
-import com.example.app21try6.database.repositories.BookkeepingRepository
 import com.example.app21try6.database.repositories.DiscountRepository
-import com.example.app21try6.database.repositories.ExpensesRepository
-import com.example.app21try6.database.repositories.LogsRepository
 import com.example.app21try6.database.repositories.StockRepositories
-import com.example.app21try6.database.repositories.TransactionsRepository
 import com.example.app21try6.databinding.FragmentBrandStockBinding
 import com.example.app21try6.utils.CsvHandler
 import com.example.app21try6.utils.DatabaseBackupHelper

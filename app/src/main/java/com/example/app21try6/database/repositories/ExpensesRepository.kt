@@ -6,7 +6,6 @@ import androidx.lifecycle.LiveData
 import androidx.room.withTransaction
 import com.example.app21try6.database.DateTypeConverter
 import com.example.app21try6.database.VendibleDatabase
-import com.example.app21try6.database.cloud.RealtimeDatabaseSync
 import com.example.app21try6.database.models.BarChartModel
 import com.example.app21try6.database.models.BrandProductModel
 import com.example.app21try6.database.models.PaymentModel
@@ -21,7 +20,6 @@ import com.example.app21try6.database.tables.SuplierTable
 import com.example.app21try6.statement.DiscountAdapterModel
 import com.example.app21try6.stock.brandstock.CategoryModel
 import com.example.app21try6.stock.brandstock.StockCategoryModel
-import com.example.app21try6.utils.IdGenerator
 //import com.example.app21try6.utils.SyncRunner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,12 +27,9 @@ import java.util.Calendar
 import java.util.Date
 import kotlin.math.ceil
 
-data class SupplierCleanupResult(
-    val updatedCount: Int,
-    val unmatchedNames: List<String>
-)
+
 class ExpensesRepository(private val application: Application) {
-    private val TAG = RealtimeDatabaseSync.TAG
+
     private val expenseDao = VendibleDatabase.getInstance(application).expenseDao
     private val db = VendibleDatabase.getInstance(application)
     private val expenseCategoryDao = VendibleDatabase.getInstance(application).expenseCategoryDao
@@ -44,8 +39,6 @@ class ExpensesRepository(private val application: Application) {
 
     private val pDiscountDao = VendibleDatabase.getInstance(application).purchaseDiscountDao
 
-    // Local write first (needsSyncs = 1), then this. Never blocks, never throws.
-    //private fun pushToCloud() = SyncRunner.requestSync(application)
 
     /////////////////////////////Expenxe/////////////////////////////////////////
     suspend fun getFilteredExpenseOld(startDate: String?, endDate: String?, ecId: Int?, limit: Int, offset: Int): List<DiscountAdapterModel> {
@@ -182,21 +175,16 @@ class ExpensesRepository(private val application: Application) {
             suplierTable.needsSyncs = 1
             suplierDao.update(suplierTable)
         }
-        //pushToCloud()
+
     }
 
-    // Soft delete: marked deleted, pushed, then removed locally once Firebase confirms.
-    // Products that point at this supplier get suplier_id = NULL locally at that point.
+
     suspend fun deleteSuplier(id: Long) {
         withContext(Dispatchers.IO) {
-            val row = suplierDao.getById(id)
-            if (row == null) {
-                Log.w(TAG, "deleteSuplier: $id not found")
-                return@withContext
-            }
-            suplierDao.update(row.copy(isDeleted = true, needsSyncs = 1))
+
+            suplierDao.delete(id)
         }
-        //pushToCloud()
+
     }
 
     suspend fun getPurchaseOrders(suplierName: String, interval: Int): List<PurchaseOrderModel> =
@@ -308,17 +296,17 @@ class ExpensesRepository(private val application: Application) {
             suplierDummy.forEach { it.needsSyncs = 1 }
             suplierDao.insert(suplierDummy)
         }
-        //pushToCloud()
+
     }
 
     suspend fun insertSuplier(suplierTable: SuplierTable) {
         withContext(Dispatchers.IO) {
-            if (suplierTable.id == 0L) suplierTable.id = IdGenerator.next()
+
             suplierTable.needsSyncs = 1
             suplierTable.isDeleted = false
             suplierDao.insert(suplierTable)
         }
-        //pushToCloud()
+
     }
 
     suspend fun getSuplierNameById(id: Long?): String? {
@@ -333,34 +321,7 @@ class ExpensesRepository(private val application: Application) {
     }
     ///////////////////////to delete later///////////////////////////////////////
 
-    suspend fun updateProductSuppliersFromPurchases(): SupplierCleanupResult {
-        // insertSupliers()
-        val supplierIdByName = suplierDao.getAllSuppliers()
-            .associate { normalize(it.suplierName) to it.id }
 
-        val latestPurchaseByProduct = suplierDao.getPurchaseExpenseRows()
-            .groupBy { it.productCloudId }
-            .mapNotNull { (productId, rows) ->
-                rows.maxByOrNull { it.expenseDate.orEmpty() }?.let { productId to it }
-            }
-
-        var updatedCount = 0
-        val unmatchedNames = mutableSetOf<String>()
-
-        db.withTransaction {
-            for ((productId, row) in latestPurchaseByProduct) {
-                val cleanedName = cleanExpenseName(row.expenseName)
-                val supplierId = supplierIdByName[cleanedName]
-                if (supplierId == null) {
-                    unmatchedNames += cleanedName
-                    continue
-                }
-                suplierDao.updateProductSupplier(productId, supplierId)
-                updatedCount++
-            }
-        }
-        return SupplierCleanupResult(updatedCount, unmatchedNames.toList())
-    }
 
     private fun cleanExpenseName(name: String): String =
         normalize(
