@@ -96,14 +96,14 @@ class StatementHsFragment : Fragment() {
             .setPositiveButton("OK") { dialog, _ ->
                 // Get values from the input fields
                 val discName = binding.textDiscName.text.toString().uppercase().trim()
-                val discValue = binding.textDiscValue.text.toString().trim().toDouble()
+                val discValue = binding.textDiscValue.text.toString().trim().toDoubleOrNull()
                 val discMinQty = binding.textDiscQty.text.toString().trim().toDoubleOrNull()
                 val selectedDiscType = binding.spinnerM.selectedItem.toString().trim()
                 val custLocation = binding.textCustLoc.text.toString().uppercase().trim()
                 if (discountTable==null){
-                    viewModel.insertDiscount(discValue,discName,discMinQty,selectedDiscType,custLocation)
+                    viewModel.insertDiscount(discValue ?: 0.0,discName,discMinQty,selectedDiscType,custLocation)
                 }else{
-                    viewModel.updateDiscount(discountTable.id!!,discValue,discName,discMinQty,selectedDiscType,custLocation)
+                    viewModel.updateDiscount(discountTable.id!!,discValue ?: 0.0,discName,discMinQty,selectedDiscType,custLocation)
                 }
                 dialog.dismiss()
             }

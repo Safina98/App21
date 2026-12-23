@@ -10,6 +10,8 @@ import com.example.app21try6.database.tables.CustomerTable
 import com.example.app21try6.database.tables.DiscountTable
 import com.example.app21try6.database.tables.DiscountTransaction
 import com.example.app21try6.database.tables.Payment
+import com.example.app21try6.firebase.SyncManager
+import com.example.app21try6.firebase.SyncNodes
 import com.example.app21try6.statement.DiscountAdapterModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -31,10 +33,17 @@ class DiscountRepository(
     //.................................Discount (synced)................................................
     suspend fun insertDiscount(discountTable: DiscountTable) {
         withContext(Dispatchers.IO) {
-            discountTable.needsSyncs = 1
-            discountTable.isDeleted = false
-            discountDao.insert(discountTable)
+            try {
+                discountTable.needsSyncs = 1
+                discountTable.isDeleted = false
+                discountTable.updatedAt = System.currentTimeMillis()
+                discountDao.insert(discountTable)
+            }catch (e: Exception){
+
+            }
+
         }
+        SyncManager.requestUpload(SyncNodes.DISCOUNT)
 
     }
 
@@ -42,16 +51,20 @@ class DiscountRepository(
     // Note: discountName is unique, so the same name can't be re-created until that sync completes.
     suspend fun deleteDiscountFromDB(id: Long) {
         withContext(Dispatchers.IO) {
-            discountDao.delete(id)
+            //discountDao.delete(id)
+            discountDao.softDelete(id, System.currentTimeMillis())
         }
-
+        SyncManager.requestUpload(SyncNodes.DISCOUNT)
     }
 
     suspend fun updateDiscountFromDB(discountTable: DiscountTable) {
         withContext(Dispatchers.IO) {
             discountTable.needsSyncs = 1
+            discountTable.isDeleted = false
+            discountTable.updatedAt = System.currentTimeMillis()
             discountDao.update(discountTable)
         }
+        SyncManager.requestUpload(SyncNodes.DISCOUNT)
 
     }
     fun getAllDicountName(): LiveData<List<String>> {
@@ -71,17 +84,7 @@ class DiscountRepository(
             discountDao.getDiscountIdByName(discName)
         }
     }
-    suspend fun assignCloudIdToDiscountTable(cloudId: Long, id: Int) {
-        withContext(Dispatchers.IO) {
-            discountDao.assignDiscountCloudID(cloudId, id)
-        }
-    }
 
-    suspend fun getAllDiscountTable(): List<DiscountTable> {
-        return withContext(Dispatchers.IO) {
-            discountDao.selectAllDiscountTable()
-        }
-    }
 
     //.................................DiscountTrans/................................................
     fun getTransactionTotalDiscounts(id: Long): LiveData<Double> {

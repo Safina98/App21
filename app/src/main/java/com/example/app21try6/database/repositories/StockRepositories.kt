@@ -18,6 +18,8 @@ import com.example.app21try6.database.tables.MerchandiseRetail
 import com.example.app21try6.database.tables.Product
 import com.example.app21try6.database.tables.SubProduct
 import com.example.app21try6.database.tables.TransactionDetail
+import com.example.app21try6.firebase.SyncManager
+import com.example.app21try6.firebase.SyncNodes
 import com.example.app21try6.stock.brandstock.ExportModel
 import com.example.app21try6.stock.brandstock.StockCategoryModel
 import kotlinx.coroutines.Dispatchers
@@ -93,23 +95,28 @@ class StockRepositories(private val application: Application) {
         withContext(Dispatchers.IO) {
             category.needsSyncs = 1
             category.isDeleted = false
+            category.updatedAt= System.currentTimeMillis()
             categoryDao.insert(category)
         }
-        //pushToCloud()
+        SyncManager.requestUpload(SyncNodes.CATEGORY)
     }
 
     suspend fun updateCategory(category: Category) {
         withContext(Dispatchers.IO) {
-
+            category.needsSyncs =1
+            category.updatedAt= System.currentTimeMillis()
             categoryDao.update(category)
         }
+        SyncManager.requestUpload(SyncNodes.CATEGORY)
     }
 
     //delete category by id (soft delete, children included)
     suspend fun deleteCategory(id: Long) {
         withContext(Dispatchers.IO) {
-            categoryDao.delete(id)
+            //categoryDao.delete(id)
+            categoryDao.softDelete(id,System.currentTimeMillis())
         }
+        SyncManager.requestUpload(SyncNodes.CATEGORY)
 
     }
 

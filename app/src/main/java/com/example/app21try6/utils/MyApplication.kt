@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import com.example.app21try6.MainActivity
 import com.example.app21try6.firebase.FirebaseConnection
 import com.example.app21try6.firebase.SuplierSync
+import com.example.app21try6.firebase.SyncManager
 import com.example.app21try6.utils.worker.NewUpdateProductCapitalWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +25,8 @@ class MyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         FirebaseConnection.start()
-        SuplierSync.init(this)
+        //SuplierSync.init(this)
+        SyncManager.init(this)
 
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
 

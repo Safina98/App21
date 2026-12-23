@@ -19,6 +19,8 @@ import com.example.app21try6.database.tables.PurchaseDiscount
 import com.example.app21try6.database.tables.SuplierTable
 import com.example.app21try6.firebase.SuplierSync
 import com.example.app21try6.firebase.SyncLog
+import com.example.app21try6.firebase.SyncManager
+import com.example.app21try6.firebase.SyncNodes
 import com.example.app21try6.statement.DiscountAdapterModel
 import com.example.app21try6.stock.brandstock.CategoryModel
 import com.example.app21try6.stock.brandstock.StockCategoryModel
@@ -116,57 +118,43 @@ class ExpensesRepository(private val application: Application) {
     }
     suspend fun insertExpensesCategory(expenseCategory: ExpenseCategory) {
         withContext(Dispatchers.IO) {
+            expenseCategory.updatedAt= System.currentTimeMillis()
+            expenseCategory.needsSyncs = 1
+            expenseCategory.isDeleted = false
+            expenseCategory.id= System.currentTimeMillis()
             expenseCategoryDao.insert(expenseCategory)
         }
+        SyncManager.requestUpload(SyncNodes.EXPENSE_CATEGORY)
     }
     suspend fun updateExpensesCategory(expenseCategory: ExpenseCategory) {
         withContext(Dispatchers.IO) {
+            expenseCategory.updatedAt= System.currentTimeMillis()
+            expenseCategory.needsSyncs = 1
+            expenseCategory.isDeleted = false
             expenseCategoryDao.update(expenseCategory)
         }
+        SyncManager.requestUpload(SyncNodes.EXPENSE_CATEGORY)
     }
     suspend fun deleteExpensesCategoryToDao(id: Long) {
         withContext(Dispatchers.IO) {
-            expenseCategoryDao.delete(id)
+            //expenseCategoryDao.delete(id)
+            expenseCategoryDao.softDelete(id, System.currentTimeMillis())
         }
+        SyncManager.requestUpload(SyncNodes.EXPENSE_CATEGORY)
     }
 
     suspend fun updateExpenseName(id: Long, name: String) {
         withContext(Dispatchers.IO) {
             expenseDao.updateExpenseName(id, name)
         }
+        SyncManager.requestUpload(SyncNodes.EXPENSE_CATEGORY)
     }
 
-    suspend fun assignCloudIdToExpenseCategoryTable(cloudId: Long, id: Int) {
-        withContext(Dispatchers.IO) {
-            expenseCategoryDao.assignExpenseCategoryCloudID(cloudId, id)
-        }
-    }
 
-    suspend fun getAllExpenseCategoryTable(): List<ExpenseCategory> {
-        return withContext(Dispatchers.IO) {
-            expenseCategoryDao.selectAllExpenseCategoryTable()
-        }
-    }
-
-    suspend fun assignCloudIdToExpenseTable(cloudId: Long, id: Int) {
-        withContext(Dispatchers.IO) {
-            expenseDao.assignExpenseCloudID(cloudId, id)
-        }
-    }
-
-    suspend fun getAllExpenseTable(): List<Expenses> {
-        return withContext(Dispatchers.IO) {
-            expenseDao.selectAllExpenseTable()
-        }
-    }
 
     ///////////////////////////////////Suplier (synced)/////////////////////////////////////////
 
-    suspend fun getAllSuplierTable(): List<SuplierTable> {
-        return withContext(Dispatchers.IO) {
-            suplierDao.selectAllSuplierTable()
-        }
-    }
+
 
     fun getSuplierTableList(): LiveData<List<StockCategoryModel>> {
         return suplierDao.selectAllSuplierTableAsModel()

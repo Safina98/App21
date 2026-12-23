@@ -24,7 +24,9 @@ interface DiscountDao {
             "minimumQty as minimumQty, " +
             "discountValue as discountValue, " +
             "custLocation as custLocation " +
-            "FROM discount_table")
+            "FROM discount_table " +
+            "WHERE is_deleted = 0"
+            )
     fun getAllDiscount():LiveData<List<DiscountAdapterModel>>
 
     @Query("""
@@ -34,33 +36,35 @@ interface DiscountDao {
     """)
     fun assignDiscountCloudID(cloudId:Long,id:Int)
     
-    @Query("SELECT * FROM discount_table")
+    @Query("SELECT * FROM discount_table WHERE is_deleted = 0")
     fun selectAllDiscountTable(): List<DiscountTable>
 
 
-    @Query("SELECT * FROM discount_table")
+    @Query("SELECT * FROM discount_table WHERE is_deleted = 0")
     fun getAllDiscountList():List<DiscountTable>
-    @Query("SELECT discountName FROM discount_table")
+    @Query("SELECT discountName FROM discount_table WHERE is_deleted = 0")
     fun getAllDiscountName():LiveData<List<String>>
-    @Query("SELECT discountName FROM discount_table WHERE discountId =:id")
+    @Query("SELECT discountName FROM discount_table WHERE discountId =:id AND is_deleted = 0")
     fun getDiscountNameById(id: Long?):String?
-    @Query("SELECT discountId FROM discount_table WHERE discountName =:name")
+    @Query("SELECT discountId FROM discount_table WHERE discountName =:name AND is_deleted = 0")
     fun getDiscountIdByName(name:String):Long?
-    @Query("DELETE  FROM discount_table WHERE discountId =:id")
+    @Query("DELETE  FROM discount_table WHERE discountId =:id ")
     fun delete(id:Long)
 
     @Query("SELECT * FROM discount_table WHERE needs_syncs = 1")
     suspend fun getAllNeedsSync(): List<DiscountTable>
 
-    @Query("UPDATE discount_table SET needs_syncs = 0 WHERE discountId = :id")
-    suspend fun markAsSynced(id: Long)
+    @Query("UPDATE discount_table SET needs_syncs = 0 WHERE discountId = :id AND updatedAt = :updatedAt")
+    suspend fun markAsSynced(id: Long, updatedAt: Long)
 
+    @Query("SELECT updatedAt FROM discount_table WHERE discountId = :id")
+    suspend fun getUpdatedAt(id: Long): Long?
 
+    @Query("UPDATE discount_table SET is_deleted = 1, needs_syncs = 1, updatedAt = :now WHERE discountId = :id")
+    suspend fun softDelete(id: Long, now: Long)
 
-    // Update-or-insert WITHOUT delete+reinsert (see warning below)
     @Upsert
-    fun upsertFromCloud(discount: DiscountTable)
-
+    suspend fun upsertFromCloud(category: DiscountTable)
     @Query("SELECT * FROM discount_table WHERE discountId = :id LIMIT 1")
     suspend fun getById(id: Long): DiscountTable?
 }
