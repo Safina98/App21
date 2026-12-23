@@ -37,14 +37,14 @@ import kotlin.onFailure
 val tagp="PURCHASEPROBS"
 @RequiresApi(Build.VERSION_CODES.O)
 class PurchaseViewModel(application: Application,
-                        val id:Int,
+                        val id:Long,
                         val stockRepo: StockRepositories,
                         val expenseRepo: ExpensesRepository,
                         val logRepo: LogsRepository
 ): AndroidViewModel(application) {
 
     //expenses
-    var ecId = MutableLiveData<Int?>(null)
+    var ecId = MutableLiveData<Long?>(null)
     val allExpenseCategory=expenseRepo.getExpenseCateroryModel()//expenseCategoryDao.getAllExpenseCategoryModel()
     val _allExpenseCategorName = MutableLiveData<List<String>>()
     val allExpenseCategoryName:LiveData<List<String>> get() =_allExpenseCategorName
@@ -60,8 +60,8 @@ class PurchaseViewModel(application: Application,
     val selectedYearSpinner:LiveData<String>get()=_selectedYearSpinner
     private val _selectedMonthSpinner=MutableLiveData<String>()
     val selectedMonthSpinner:LiveData<String>get()=_selectedMonthSpinner
-    private val _isNavigateToPurchase=MutableLiveData<Int?>(null)
-    val isNavigateToPurchase:LiveData<Int?> get()=_isNavigateToPurchase
+    private val _isNavigateToPurchase=MutableLiveData<Long?>(null)
+    val isNavigateToPurchase:LiveData<Long?> get()=_isNavigateToPurchase
     val expenseSum =MutableLiveData<String>("Rp.")
     //purchase
     val suplierDummy= expenseRepo.getAllSuplier()//suplierDao.getAllSuplier()
@@ -165,9 +165,9 @@ class PurchaseViewModel(application: Application,
         }
     }
 
-    fun getExpense(id:Int){
+    fun getExpense(id:Long){
         viewModelScope.launch {
-            if (id!=-1){
+            if (id!=-1L){
                 val expense=expenseRepo.getExpensesById(id)//getExpensesById(id)
                 expenseMutable.value=expense
                 suplierName.value = expense.expense_name.replace("Bayar nota ","")
@@ -270,7 +270,7 @@ class PurchaseViewModel(application: Application,
     }
     fun updateLongClickedDate(date:Date){
         viewModelScope.launch {
-            if (id!=-1) {
+            if (id!=-1L) {
                 val expense=expenseRepo.getExpensesById(id)
                 expense.expense_date = date
                 expenseRepo.updateExpense(expense)
@@ -320,7 +320,7 @@ class PurchaseViewModel(application: Application,
     fun deleteExpense(model: DiscountAdapterModel){
         viewModelScope.launch {
             val id=model.id
-            expenseRepo.deleteExpensesToDao(id!!)
+            expenseRepo.deleteExpensesToDao(id!!.toInt())
             updateRv4()
         }
     }
@@ -368,7 +368,7 @@ class PurchaseViewModel(application: Application,
             //val distinctList = lislistByName.distinctBy { it.id}
         }
     }
-    fun saveSelectedItemPosition(itemId: Int) {
+    fun saveSelectedItemPosition(itemId: Long) {
         _selectedItemPosition = _allExpenseFromDb.value?.sortedByDescending { it.date }?.indexOfFirst { it.id == itemId } ?: 0
         Log.i("SelectedRvPos"," itemId=$itemId, selected position: ${_selectedItemPosition}, clicked date ")
     }
@@ -503,7 +503,7 @@ class PurchaseViewModel(application: Application,
          }
     }
 
-    fun onNavigateToPurcase(id:Int){
+    fun onNavigateToPurcase(id:Long){
         _isNavigateToPurchase.value=id
     }
 

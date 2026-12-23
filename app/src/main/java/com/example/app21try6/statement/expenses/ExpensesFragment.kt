@@ -78,7 +78,7 @@ class ExpensesFragment : Fragment() {
         val expenseRepo= ExpensesRepository(application)
         val logsRepo= LogsRepository(application)
 
-        val viewModelFactory = PurchaseViewModelFactory(application,id,stockRepo,expenseRepo,logsRepo)
+        val viewModelFactory = PurchaseViewModelFactory(application,-1L,stockRepo,expenseRepo,logsRepo)
         viewModel = ViewModelProvider(this,viewModelFactory).get(PurchaseViewModel::class.java)
         binding.viewModel=viewModel
 

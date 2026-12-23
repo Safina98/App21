@@ -9,8 +9,8 @@ import java.util.Date
     @Entity(tableName = "discount_table",
             indices = [Index(value = ["discountName"], unique = true)])
     data class DiscountTable (
-        @PrimaryKey(autoGenerate = true)
-        var discountId:Int=0,//autoIncrement
+        @PrimaryKey
+        var discountId: Long=0L,
         @ColumnInfo(name = "discountName" )
         var discountName:String="",//unique
         @ColumnInfo(name = "discountValue")
@@ -38,7 +38,9 @@ import java.util.Date
         @ColumnInfo(name = "discountCloudId")
         var discountCloudId: Long = 0L,//newly added cloumn
         @ColumnInfo(name="needs_syncs")
-        var needsSyncs:Int=1//newly added cloumn
+        var needsSyncs:Int=1,//newly added cloumn
+        @ColumnInfo(name = "updatedAt", defaultValue = "0")
+        var updatedAt: Long = 0L
     )
 
 /***************************************Cashback & Discount******************************************/

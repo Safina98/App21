@@ -111,5 +111,7 @@ dependencies {
 
     debugImplementation(libs.androidx.ui.test.manifest)
 
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:<latest>")
+
     implementation(libs.material)
 }

@@ -46,9 +46,11 @@ data class TransactionSummary (
     @ColumnInfo(name = "sum_note")
         var sum_note:String?=null,
     @ColumnInfo(name = "custId")
-        var custId:Int?=null,
+        var custId:Long?=null,
     @ColumnInfo(name="is_deleted")
         var isDeleted: Boolean = false,
     @ColumnInfo(name="needs_syncs")
-        var needsSyncs:Int=1
+        var needsSyncs:Int=1,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L,
 )

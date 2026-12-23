@@ -21,7 +21,7 @@ import java.util.Date
                         onUpdate = ForeignKey.CASCADE),
         ])
 data class TransactionDetail(
-    @PrimaryKey(autoGenerate = true)
+    @PrimaryKey
         @ColumnInfo(name = "tDCloudId")
         var tDCloudId: Long = 0,
     @ColumnInfo(name="tSCloudId")
@@ -53,6 +53,8 @@ data class TransactionDetail(
     @ColumnInfo(name="is_deleted")
         var isDeleted: Boolean = false, //newly added cloumn
     @ColumnInfo(name="needs_syncs")
-        var needsSyncs:Int=1//newly added cloumn
+        var needsSyncs:Int=1,//newly added cloumn
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L,
         )
 

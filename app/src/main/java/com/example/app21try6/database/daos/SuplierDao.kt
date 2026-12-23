@@ -24,32 +24,35 @@ interface SuplierDao {
     @Update
     suspend fun update(suplierTable: SuplierTable)
 
-    @Query("DELETE  FROM suplier_table WHERE id=:id")
+    @Query("DELETE  FROM suplier_table WHERE id=:id ")
     suspend fun delete(id:Long)
 
+    @Query("UPDATE suplier_table SET is_deleted = 1, needs_syncs = 1, updatedAt = :now WHERE id = :id")
+    suspend fun softDelete(id: Long, now: Long)
 
 
-    @Query("SELECT suplierName FROM suplier_table")
+
+    @Query("SELECT suplierName FROM suplier_table WHERE is_deleted = 0")
     fun getAllSuplier():LiveData<List<String>>
 
-    @Query("SELECT id  FROM suplier_table WHERE suplierName =:name")
+    @Query("SELECT id  FROM suplier_table WHERE suplierName =:name AND is_deleted = 0")
     suspend fun getSuplierIdByName(name:String?):Long
 
-    @Query("SELECT suplierName FROM suplier_table WHERE id =:id ")
+    @Query("SELECT suplierName FROM suplier_table WHERE id =:id AND is_deleted = 0")
     suspend fun getSuplierNameById(id:Long?):String?
 
-    @Query("SELECT id FROM suplier_table WHERE suplierName =:name ")
+    @Query("SELECT id FROM suplier_table WHERE suplierName =:name AND is_deleted = 0")
     suspend fun getSuplierIdbyName(name:String):Long?
 
 
     
-    @Query("SELECT * FROM suplier_table ")
+    @Query("SELECT * FROM suplier_table WHERE is_deleted = 0 ")
     fun selectAllSuplierTable(): List<SuplierTable>
 
     @Query("SELECT " +
             "suplierName as categoryName, " +
             "id as id " +
-            "FROM suplier_table ")
+            "FROM suplier_table WHERE is_deleted=0 ")
     fun selectAllSuplierTableAsModel(): LiveData<List<StockCategoryModel>>
 
     @Query(
@@ -106,15 +109,15 @@ interface SuplierDao {
     @Query("SELECT * FROM suplier_table WHERE needs_syncs = 1")
     suspend fun getAllNeedsSync(): List<SuplierTable>
 
-    @Query("UPDATE suplier_table SET needs_syncs = 0 WHERE id = :id")
-    suspend fun markAsSynced(id: Long)
+    @Query("UPDATE suplier_table SET needs_syncs = 0 WHERE id = :id AND updatedAt = :updatedAt")
+    suspend fun markAsSynced(id: Long, updatedAt: Long)
 
 
 
     @Upsert
     fun upsertFromCloud(suplier: SuplierTable)
 
-    @Query("SELECT * FROM suplier_table WHERE id = :id LIMIT 1")
+    @Query("SELECT * FROM suplier_table WHERE id = :id  AND is_deleted = 0 LIMIT 1")
     suspend fun getById(id: Long): SuplierTable?
 
 }

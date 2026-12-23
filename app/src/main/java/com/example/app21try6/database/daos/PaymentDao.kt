@@ -18,7 +18,7 @@ interface PaymentDao{
     fun update(payment: Payment)
 
     @Query("DELETE FROM payment_table WHERE id =:id")
-    fun deletePayment(id:Int)
+    fun deletePayment(id:Long)
 
 
     @Query("SELECT SUM(payment_ammount) FROM payment_table WHERE tSCloudId =:sumId")

@@ -57,6 +57,9 @@ data class Summary(
     @ColumnInfo(name = "summaryCloudId")
         var summaryCloudId: Long = 0L,//newly added cloumn
     @ColumnInfo(name="needs_syncs")
-        var needsSyncs:Int=1//newly added cloumn
+        var needsSyncs:Int=1,//newly added cloumn
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L,
+
 
 )

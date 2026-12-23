@@ -82,7 +82,6 @@ class StatementHSViewModel(application: Application,
             val suplier= SuplierTable()
             suplier.id = System.currentTimeMillis()
             suplier.suplierName=name
-            suplier.needsSyncs=1
             expenseRepo.insertSuplier(suplier)
         }
     }
@@ -115,13 +114,13 @@ class StatementHSViewModel(application: Application,
 
         }
     }
-    fun updateDiscount(id:Int,value:Double,name:String,minQty:Double?,tipe:String,location:String){
+    fun updateDiscount(id:Long,value:Double,name:String,minQty:Double?,tipe:String,location:String){
         viewModelScope.launch {
             val discountTable=populateDiscount(id,value,name, minQty, tipe, location)
            discountRepo.updateDiscountFromDB(discountTable)
         }
     }
-    fun populateDiscount(id:Int?,value:Double,name:String,minQty:Double?,tipe:String,location:String): DiscountTable {
+    fun populateDiscount(id:Long?,value:Double,name:String,minQty:Double?,tipe:String,location:String): DiscountTable {
         val discountTable= DiscountTable()
         //discountTable.discountId=getautoIncrementId()
         if (id!=null) discountTable.discountId=id
@@ -130,11 +129,11 @@ class StatementHSViewModel(application: Application,
         discountTable.minimumQty=minQty
         discountTable.discountType=tipe
         discountTable.custLocation= if(location.isNotEmpty()) location else null
-        if (id==null) discountTable.discountCloudId=System.currentTimeMillis()
+        if (id==null) discountTable.discountId= System.currentTimeMillis()
         discountTable.needsSyncs=1
         return discountTable
     }
-    fun deleteDiscountTable(id:Int){viewModelScope.launch {
+    fun deleteDiscountTable(id: Long){viewModelScope.launch {
         discountRepo.deleteDiscountFromDB(id) }
     }
     fun deleteCustomerTable(customerTable: CustomerTable){viewModelScope.launch {

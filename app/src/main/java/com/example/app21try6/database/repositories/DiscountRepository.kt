@@ -40,7 +40,7 @@ class DiscountRepository(
 
     // Soft delete: the row is marked deleted, pushed, then removed locally once Firebase confirms.
     // Note: discountName is unique, so the same name can't be re-created until that sync completes.
-    suspend fun deleteDiscountFromDB(id: Int) {
+    suspend fun deleteDiscountFromDB(id: Long) {
         withContext(Dispatchers.IO) {
             discountDao.delete(id)
         }
@@ -63,10 +63,10 @@ class DiscountRepository(
 
     fun getAllDiscount(): LiveData<List<DiscountAdapterModel>> { return discountDao.getAllDiscount() }
 
-    suspend fun getDiscountNameById(id: Int?): String? {
+    suspend fun getDiscountNameById(id: Long?): String? {
         return withContext(Dispatchers.IO) { discountDao.getDiscountNameById(id) }
     }
-    suspend fun getDiscountIdByName(discName: String): Int? {
+    suspend fun getDiscountIdByName(discName: String): Long? {
         return withContext(Dispatchers.IO) {
             discountDao.getDiscountIdByName(discName)
         }
@@ -90,7 +90,7 @@ class DiscountRepository(
     fun getTransactionDiscounts(id: Long): LiveData<List<PaymentModel>> {
         return discountTransDao.selectDiscAsPaymentModel(id)
     }
-    suspend fun deleteTransactionDiscount(id: Int) {
+    suspend fun deleteTransactionDiscount(id: Long) {
         withContext(Dispatchers.IO) {
             discountTransDao.delete(id)
         }
@@ -103,7 +103,7 @@ class DiscountRepository(
             discountTransDao.insert(discount)
         }
     }
-    suspend fun updateTransactionDiscount(id: Int, ammount: Double) {
+    suspend fun updateTransactionDiscount(id: Long, ammount: Double) {
         withContext(Dispatchers.IO) {
             discountTransDao.updateById(id, ammount)
         }
@@ -140,7 +140,7 @@ class DiscountRepository(
             paymentDao.update(payment)
         }
     }
-    suspend fun deletePayment(id: Int) {
+    suspend fun deletePayment(id: Long) {
         withContext(Dispatchers.IO) {
             paymentDao.deletePayment(id)
         }
@@ -174,7 +174,7 @@ class DiscountRepository(
     suspend fun getCustomerByName(name: String): CustomerTable? {
         return withContext(Dispatchers.IO) { customerDao.getCustomerByName(name) }
     }
-    suspend fun getCustomerId(name: String): Int? {
+    suspend fun getCustomerId(name: String): Long? {
         return withContext(Dispatchers.IO) {
             customerDao.getIdByName(name)
         }
@@ -206,7 +206,7 @@ class DiscountRepository(
 
     suspend fun updateCustomerToDB(customerTable: CustomerTable) {
         withContext(Dispatchers.IO) {
-            if (customerTable.custId != 0) {
+            if (customerTable.custId != 0L) {
                 customerTable.customerCloudId = System.currentTimeMillis()
                 customerDao.update(customerTable)
             } else {
@@ -221,7 +221,7 @@ class DiscountRepository(
             customerDao.delete(customerTable)
         }
     }
-    suspend fun getCustomerPhoneNumber(id: Int?): String? {
+    suspend fun getCustomerPhoneNumber(id: Long?): String? {
         return withContext(Dispatchers.IO) {
             customerDao.getCustomerPhoneNumber(id)
         }

@@ -7,8 +7,8 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "customer_table")
 data class CustomerTable(
-    @PrimaryKey(autoGenerate = true)
-    var custId:Int=0,//Auoincrement
+    @PrimaryKey
+    var custId: Long=0L,
     @ColumnInfo(name = "customerName")
     var customerName:String="",
     @ColumnInfo(name = "customerBussinessName")
@@ -32,5 +32,7 @@ data class CustomerTable(
     @ColumnInfo(name = "customerCloudId")
     var customerCloudId: Long = 0L,
     @ColumnInfo(name="needs_syncs")
-    var needsSyncs:Int=1
+    var needsSyncs:Int=1,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L
 )

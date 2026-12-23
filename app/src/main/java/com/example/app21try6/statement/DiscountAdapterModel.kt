@@ -4,7 +4,7 @@ import androidx.room.ColumnInfo
 import java.util.Date
 
 data class DiscountAdapterModel (
-    var id:Int?,  // Change discountId to id
+    var id:Long?,  // Change discountId to id
     var discountName:String?=null,//unique
     var discountValue:Double?=null,
     var discountType:String?=null,

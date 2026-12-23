@@ -3,7 +3,7 @@ package com.example.app21try6.database.models
 import java.util.Date
 
 data class PaymentModel (
-    var id:Int?=null,
+    var id:Long?=null,
     var tSCloudId: Long?=null,
     var payment_ammount:Int?=null,
     var payment_date: Date?=null,

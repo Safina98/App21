@@ -171,7 +171,7 @@ class TransactionDetailViewModel (
     }
     /******************************************** CRUD **************************************/
 
-   fun deleteDiscount(id:Int){
+   fun deleteDiscount(id:Long){
        viewModelScope.launch {
            discountRepo.deleteTransactionDiscount(id)
        }
@@ -290,7 +290,7 @@ class TransactionDetailViewModel (
             updateTransSum()
         }
     }
-    fun deletePayment(id:Int){
+    fun deletePayment(id:Long){
         viewModelScope.launch {
             discountRepo.deletePayment(id)
             updateTransSum()
@@ -614,7 +614,7 @@ class TransactionDetailViewModel (
             transRepo.updateTransDetail(transdetail)
         }
     }
-    fun setCustomerPhoneNumber(id:Int?){
+    fun setCustomerPhoneNumber(id:Long?){
         viewModelScope.launch {
             val phoneNumber =discountRepo.getCustomerPhoneNumber(id)
             _customerPhoneNumber.value=phoneNumber

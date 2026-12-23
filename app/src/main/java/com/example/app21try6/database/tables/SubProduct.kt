@@ -47,9 +47,11 @@ data class SubProduct(
     @ColumnInfo(name="is_checked")
     var is_checked:Boolean = false,
     @ColumnInfo(name = "discountId")
-    var discountId:Int?=null,
+    var discountId:Long?=null,
     @ColumnInfo(name="is_deleted")
     var isDeleted: Boolean = false, //newly added cloumn
     @ColumnInfo(name="needs_syncs")
-    var needsSyncs:Int=1//newly added cloumn
+    var needsSyncs:Int=1,//newly added cloumn
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L,
 )

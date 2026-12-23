@@ -9,8 +9,8 @@ import java.util.Date
 
 @Entity(tableName = "expense_category_table")
 data class  ExpenseCategory (
-    @PrimaryKey(autoGenerate = true)
-    var id : Int=0,
+    @PrimaryKey
+    var id : Long=0L,
     @ColumnInfo(name="expense_category_name")
     var expense_category_name:String = "",
     @ColumnInfo
@@ -26,5 +26,7 @@ data class  ExpenseCategory (
     @ColumnInfo(name = "eCCloudId")
     var eCCloudId: Long = 0L,
     @ColumnInfo(name="needs_syncs")
-    var needsSyncs:Int=1
+    var needsSyncs:Int=1,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L
 )

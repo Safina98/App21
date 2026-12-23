@@ -69,6 +69,7 @@ class SuplierFragment : Fragment() {
             if (it!=null){
                 adapter.submitList(it)
             }
+            adapter.notifyDataSetChanged()
         })
 
         viewModel.isAddSuplierClicked.observe(viewLifecycleOwner, Observer{

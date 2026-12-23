@@ -15,14 +15,14 @@ interface ExpenseCategoryDao {
     @Update
     fun update(expenseCategory: ExpenseCategory)
     @Query("DELETE FROM expense_category_table WHERE id=:id")
-    fun delete(id: Int)
+    fun delete(id: Long)
     @Query("SELECT expense_category_name FROM expense_category_table")
     fun getAllExpenseCategoryName():List<String>
     @Query("SELECT id AS id, expense_category_name AS categoryName FROM expense_category_table")
     fun getAllExpenseCategoryModel():LiveData<List<CategoryModel>>
 
     @Query("SELECT id FROM expense_category_table WHERE expense_category_name=:name")
-    fun getECIdByName(name:String):Int?
+    fun getECIdByName(name:String):Long?
 
     @Query("""
         UPDATE expense_category_table

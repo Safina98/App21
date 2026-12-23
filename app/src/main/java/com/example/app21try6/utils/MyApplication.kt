@@ -10,12 +10,21 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.app21try6.MainActivity
+import com.example.app21try6.firebase.FirebaseConnection
+import com.example.app21try6.firebase.SuplierSync
 import com.example.app21try6.utils.worker.NewUpdateProductCapitalWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 class MyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        FirebaseConnection.start()
+        SuplierSync.init(this)
 
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
 
@@ -26,9 +35,7 @@ class MyApplication : Application() {
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(observer)
 
-
         // scheduleUpdateProductCapitalWorker1()
-
 
     }
 

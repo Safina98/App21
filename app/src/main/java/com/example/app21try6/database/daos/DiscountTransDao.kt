@@ -21,12 +21,12 @@ interface DiscountTransDao {
     fun update(discounts: DiscountTransaction)
 
     @Query("DELETE  FROM discout_transaction_table WHERE discTransId=:id")
-    fun delete(id:Int)
+    fun delete(id:Long)
 
     @Query("UPDATE discout_transaction_table\n" +
             "SET discountAppliedValue = :newValue, needs_syncs = 1 \n" +
             "WHERE discTransId = :id")
-    fun updateById(id: Int, newValue: Double)
+    fun updateById(id: Long, newValue: Double)
 
     @Query("SELECT * FROM discout_transaction_table WHERE tSCloudId=:sumId AND discTransName=:name")
     fun selectDiscTransBySumIdAndDiscName(sumId:Long,name:String): DiscountTransaction?

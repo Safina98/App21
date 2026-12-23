@@ -39,7 +39,7 @@ data class InventoryPurchase(
     @ColumnInfo(name="sPCloudId")
     var sPCloudId: Long? =null,//Foreign key,
     @ColumnInfo(name="expensesId")
-    var expensesId:Int=0,//Foreign key,
+    var expensesId:Long=0L,//Foreign key,
     @ColumnInfo(name="subProductName")
     var subProductName:String="",
 
@@ -56,7 +56,9 @@ data class InventoryPurchase(
     @ColumnInfo(name="is_deleted")
     var isDeleted: Boolean = false,
     @ColumnInfo(name="needs_syncs")
-    var needsSyncs:Int=1
+    var needsSyncs:Int=1,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L
 )
 //Update all product suplier id bases on expense name
 //scan through all inventory purchase,

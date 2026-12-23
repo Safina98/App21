@@ -9,6 +9,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
+import androidx.work.impl.utils.IdGenerator
 import com.example.app21try6.database.models.DetailMerchandiseModel
 import com.example.app21try6.database.repositories.StockRepositories
 import com.example.app21try6.database.repositories.TransactionsRepository
@@ -251,7 +252,9 @@ class SubViewModel (
     }
     fun createInventoryLog(detailWarnaTable: DetailWarnaTable,batchCount:Double,productId:Long,brandId:Long,ket:String):InventoryLog{
         val inventoryLog=InventoryLog()
+        inventoryLog.id= com.example.app21try6.utils.IdGenerator.next()
         inventoryLog.detailWarnaRef=detailWarnaTable.ref
+        inventoryLog.id= com.example.app21try6.utils.IdGenerator.next()
         inventoryLog.sPCloudId =detailWarnaTable.sPCloudId
         inventoryLog.isi=detailWarnaTable.net
         inventoryLog.pcs=batchCount.toInt()

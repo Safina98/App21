@@ -43,7 +43,7 @@ data class Product(
     @ColumnInfo(name="brand_code")
         var brand_code: Long=0L,
     @ColumnInfo(name = "discountId")
-        var discountId:Int?=null,
+        var discountId:Long?=null,
         //new columns
     @ColumnInfo(name="purchasePrice")
         var purchasePrice:Int?=null,
@@ -56,6 +56,8 @@ data class Product(
     @ColumnInfo(name="needs_syncs")
     var needsSyncs:Int=1,
     @ColumnInfo(name="suplier_id")
-    var suplierId:Long?=null
+    var suplierId:Long?=null,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L
 
 )

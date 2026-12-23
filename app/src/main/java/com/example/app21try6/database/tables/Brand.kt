@@ -22,6 +22,8 @@ data class Brand(
     @ColumnInfo(name="needs_syncs")
     var needsSyncs:Int=1,
     @ColumnInfo(name = "is_deleted", defaultValue = "0")
-    var isDeleted: Boolean = false
+    var isDeleted: Boolean = false,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L
 )
 

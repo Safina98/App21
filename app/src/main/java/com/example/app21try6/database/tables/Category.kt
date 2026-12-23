@@ -16,6 +16,8 @@ data class Category(
         var needsSyncs:Int=1,
         @ColumnInfo(name="is_deleted")
         var isDeleted: Boolean = false, //newly added cloumn
+        @ColumnInfo(name = "updatedAt", defaultValue = "0")
+        var updatedAt: Long = 0L,
         @Ignore
         var checkBoxBoolean:Boolean = false
 )

@@ -43,25 +43,24 @@ interface DiscountDao {
     @Query("SELECT discountName FROM discount_table")
     fun getAllDiscountName():LiveData<List<String>>
     @Query("SELECT discountName FROM discount_table WHERE discountId =:id")
-    fun getDiscountNameById(id:Int?):String?
+    fun getDiscountNameById(id: Long?):String?
     @Query("SELECT discountId FROM discount_table WHERE discountName =:name")
-    fun getDiscountIdByName(name:String):Int?
+    fun getDiscountIdByName(name:String):Long?
     @Query("DELETE  FROM discount_table WHERE discountId =:id")
-    fun delete(id:Int)
+    fun delete(id:Long)
 
     @Query("SELECT * FROM discount_table WHERE needs_syncs = 1")
     suspend fun getAllNeedsSync(): List<DiscountTable>
 
     @Query("UPDATE discount_table SET needs_syncs = 0 WHERE discountId = :id")
-    suspend fun markAsSynced(id: Int)
+    suspend fun markAsSynced(id: Long)
 
-    @Query("DELETE FROM discount_table WHERE discountId = :id")
-    fun deleteById(id: Int)
+
 
     // Update-or-insert WITHOUT delete+reinsert (see warning below)
     @Upsert
     fun upsertFromCloud(discount: DiscountTable)
 
     @Query("SELECT * FROM discount_table WHERE discountId = :id LIMIT 1")
-    suspend fun getById(id: Int): DiscountTable?
+    suspend fun getById(id: Long): DiscountTable?
 }

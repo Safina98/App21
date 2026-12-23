@@ -49,7 +49,7 @@ class TransactionPurchase : Fragment() {
         binding=DataBindingUtil.inflate(inflater,R.layout.fragment_transaction_purchase,container,false)
         val application= requireNotNull(this.activity).application
         binding.lifecycleOwner=this
-        val id= arguments?.let { TransactionPurchaseArgs.fromBundle(it).exId }?:-1
+        val id= arguments?.let { TransactionPurchaseArgs.fromBundle(it).exId }?:-1L
 
         val stockRepo = StockRepositories(application)
         val expenseRepo= ExpensesRepository(application)

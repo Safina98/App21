@@ -445,7 +445,7 @@ class TransactionDetailFragment : Fragment() {
 
     }
 
-    private fun deleteDialog(p_id:Int,typem:String) {
+    private fun deleteDialog(p_id:Long,typem:String) {
         val builder = AlertDialog.Builder(context, R.style.AlertDialogTheme)
         builder.setMessage("Are you sure you want to Delete?")
             .setCancelable(true)

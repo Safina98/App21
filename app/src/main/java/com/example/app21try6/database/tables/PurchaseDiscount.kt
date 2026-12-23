@@ -30,5 +30,7 @@ data class PurchaseDiscount (
     @ColumnInfo
     var discountValue:Int=0,
     @ColumnInfo
-    var expenseId:Int=0,
+    var expenseId:Long=0L,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L
 )

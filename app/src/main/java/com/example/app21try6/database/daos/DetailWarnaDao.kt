@@ -80,7 +80,7 @@ interface DetailWarnaDao {
         insertLog(inventoryLog)
     }
     @Transaction
-    fun insertDetailWarnaAndLogList(detailWarnaList: List<DetailWarnaTable>,inventoryLogList: List<InventoryLog>,id:Int) {
+    fun insertDetailWarnaAndLogList(detailWarnaList: List<DetailWarnaTable>,inventoryLogList: List<InventoryLog>,id:Long) {
         val rowsUpdated = updateExpense(id)
         if (rowsUpdated == 0) {
             throw IllegalStateException("Expense $id is already kept (is_keeped = true)")
@@ -96,7 +96,7 @@ interface DetailWarnaDao {
     suspend fun markTransactionDetailAsSynced(cloudId: Long)
 
     @Query("UPDATE expenses_table SET is_keeped = 1 WHERE id = :eId AND is_keeped = 0")
-    fun updateExpense(eId: Int): Int
+    fun updateExpense(eId: Long): Int
     @Transaction
     fun updateDetailWarnaAndInsertLog(detailWarnaTable: DetailWarnaTable,inventoryLog: InventoryLog,merchandiseRetail: MerchandiseRetail?) {
         update(detailWarnaTable)

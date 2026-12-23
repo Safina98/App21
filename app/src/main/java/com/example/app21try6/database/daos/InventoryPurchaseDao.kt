@@ -21,10 +21,10 @@ interface InventoryPurchaseDao {
 
 
     @Query("SELECT *FROM inventory_purchase_table WHERE expensesId=:exId")
-    fun selectPurchaseListOld(exId:Int):List<InventoryPurchase>
+    fun selectPurchaseListOld(exId:Long):List<InventoryPurchase>
 
     @Query("SELECT *FROM inventory_purchase_table WHERE expensesId=:exId")
-    fun selectPurchaseList(exId:Int): LiveData<List<InventoryPurchase>>
+    fun selectPurchaseList(exId:Long): LiveData<List<InventoryPurchase>>
 
 
     @Insert
@@ -58,16 +58,16 @@ interface InventoryPurchaseDao {
     suspend fun insertDetailWarna(detailWarna: DetailWarnaTable): Long
 
     @Query("SELECT * FROM inventory_purchase_table WHERE id = :id")
-    suspend fun getPurchaseById(id:Int): InventoryPurchase?
+    suspend fun getPurchaseById(id:Long): InventoryPurchase?
 
     @Query("UPDATE detail_warna_table SET batchCount = batchCount + :batchCount WHERE sPCloudId = :subId AND net = :net")
     suspend fun updateBatchCount(subId: Long, net: Double, batchCount: Double)
 
     @Query("SELECT SUM(totalPrice) FROM inventory_purchase_table WHERE expensesId =:eId")
-    fun getPurchaseSum(eId:Int): Double
+    fun getPurchaseSum(eId:Long): Double
 
     @Query("SELECT SUM(discountValue) FROM purchase_discount_table WHERE expenseId =:eId")
-    fun getDiscountSum(eId:Int): Double
+    fun getDiscountSum(eId:Long): Double
 
     @Insert
     fun insertExpense(expenses: Expenses):Long
@@ -75,7 +75,7 @@ interface InventoryPurchaseDao {
     fun updateExpense(expenses: Expenses)
 
     @Query("UPDATE expenses_table SET expense_ammount =:newAmmount WHERE id=:eId")
-    fun updateExpenseAmmount(eId:Int,newAmmount: Double)
+    fun updateExpenseAmmount(eId:Long,newAmmount: Double)
 
 
 
@@ -154,7 +154,7 @@ interface InventoryPurchaseDao {
         // Insert expense and get the ID
         try {
             Log.i("SavePurchaseProbs"," insert $expenses")
-            val id = insertExpense(expenses).toInt()
+            val id = insertExpense(expenses)
 
             // Ensure the ID is valid before proceeding
             if (id > 0) {
@@ -205,7 +205,7 @@ interface InventoryPurchaseDao {
                 it.id=0
                 //it.iPCloudId=System.currentTimeMillis()
                 var id = insertPurchase(it)
-                var purhcaseItem=getPurchaseById(id.toInt())
+                var purhcaseItem=getPurchaseById(id)
                 Log.i("SavePurchaseProbs","pId $purhcaseItem")
             }else{
                 updatePurchase(it)

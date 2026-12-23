@@ -18,5 +18,7 @@ data class SuplierTable(
     @ColumnInfo(name="is_deleted")
     var isDeleted: Boolean = false,
     @ColumnInfo(name="needs_syncs")
-    var needsSyncs:Int=1
+    var needsSyncs:Int=1,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L,
 )

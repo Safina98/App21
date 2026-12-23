@@ -18,12 +18,12 @@ interface ExpenseDao {
     fun insert(expenses: Expenses):Long
 
     @Query("SELECT * FROM expenses_table WHERE id=:id")
-    fun getExpenseById(id:Int):Expenses
+    fun getExpenseById(id:Long):Expenses
     @Update
     fun update(expenses: Expenses)
 
     @Query("UPDATE expenses_table SET expense_name=:newName WHERE id=:id")
-    fun updateExpenseName(id:Int,newName:String)
+    fun updateExpenseName(id:Long,newName:String)
 
 
 
@@ -95,7 +95,7 @@ interface ExpenseDao {
     ORDER BY e.expense_date DESC, e.id DESC
     LIMIT :limit OFFSET :offset
 """)
-    fun getExpenseByQuery(name: String?, selectedMonth: String?,selectedYear: String?,ceId:Int?,limit:Int,offset: Int): List<DiscountAdapterModel>
+    fun getExpenseByQuery(name: String?, selectedMonth: String?,selectedYear: String?,ceId:Long?,limit:Int,offset: Int): List<DiscountAdapterModel>
 
 
     @Query("""
@@ -114,9 +114,9 @@ interface ExpenseDao {
       AND (:selectedYear IS NULL OR strftime('%Y', e.expense_date) = :selectedYear)
       AND (:selectedMonth IS NULL OR strftime('%m', e.expense_date) = :selectedMonth)
 """)
-    fun getExpenseSum(name: String?, selectedMonth: String?, selectedYear: String?, ceId: Int?): Long?
+    fun getExpenseSum(name: String?, selectedMonth: String?, selectedYear: String?, ceId: Long?): Long?
     @Query("SELECT is_keeped FROM expenses_table WHERE id=:eId")
-    fun getExpenseIsKeeped(eId:Int): LiveData<Boolean>
+    fun getExpenseIsKeeped(eId:Long): LiveData<Boolean>
     @Query("DELETE FROM expenses_table WHERE id=:id")
     fun delete(id:Int)
 

@@ -8,6 +8,6 @@ data class TransactionDetailWithProduct(
     @Embedded val transactionDetail: TransactionDetail,
     @ColumnInfo(name = "productCloudId") val productCloudId: Long,
     @ColumnInfo(name = "product_name") val productName: String,
-    @ColumnInfo(name = "discount_id") val discountId: Int?,
+    @ColumnInfo(name = "discount_id") val discountId: Long?,
     @ColumnInfo(name = "product_price") val productPrice:Int?
 )

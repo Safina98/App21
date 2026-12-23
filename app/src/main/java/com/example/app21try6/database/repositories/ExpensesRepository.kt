@@ -17,6 +17,8 @@ import com.example.app21try6.database.tables.Expenses
 import com.example.app21try6.database.tables.InventoryPurchase
 import com.example.app21try6.database.tables.PurchaseDiscount
 import com.example.app21try6.database.tables.SuplierTable
+import com.example.app21try6.firebase.SuplierSync
+import com.example.app21try6.firebase.SyncLog
 import com.example.app21try6.statement.DiscountAdapterModel
 import com.example.app21try6.stock.brandstock.CategoryModel
 import com.example.app21try6.stock.brandstock.StockCategoryModel
@@ -47,9 +49,9 @@ class ExpensesRepository(private val application: Application) {
     suspend fun getFilteredExpense(startDate: String?, endDate: String?, ecId: Int?, limit: Int, offset: Int): List<DiscountAdapterModel> {
         return withContext(Dispatchers.IO) { expenseDao.getAllExpense(startDate, endDate, ecId, limit, offset) }
     }
-    suspend fun insertExpense(expenses: Expenses): Int {
+    suspend fun insertExpense(expenses: Expenses): Long {
         return withContext(Dispatchers.IO) {
-            expenseDao.insert(expenses).toInt()
+            expenseDao.insert(expenses)
         }
     }
     suspend fun updateExpense(expenses: Expenses) {
@@ -58,7 +60,7 @@ class ExpensesRepository(private val application: Application) {
         }
     }
 
-    suspend fun getExpensesById(id: Int): Expenses {
+    suspend fun getExpensesById(id: Long): Expenses {
         return withContext(Dispatchers.IO) {
             expenseDao.getExpenseById(id)
         }
@@ -68,14 +70,14 @@ class ExpensesRepository(private val application: Application) {
             expenseDao.delete(id)
         }
     }
-    suspend fun getExpenseByQuery(query: String?, month: String?, year: String?, cid: Int?, limit: Int, offset: Int): List<DiscountAdapterModel> {
+    suspend fun getExpenseByQuery(query: String?, month: String?, year: String?, cid: Long?, limit: Int, offset: Int): List<DiscountAdapterModel> {
         return withContext(Dispatchers.IO) {
 
             expenseDao.getExpenseByQuery(query, month, year, cid, limit, offset)
         }
     }
 
-    suspend fun getExpenseSum(query: String?, month: String?, year: String?, cid: Int?): Long? {
+    suspend fun getExpenseSum(query: String?, month: String?, year: String?, cid: Long?): Long? {
         return withContext(Dispatchers.IO) {
 
             expenseDao.getExpenseSum(query, month, year, cid)
@@ -83,7 +85,7 @@ class ExpensesRepository(private val application: Application) {
     }
 
 
-    fun getExpenseIsKeeped(eId: Int): LiveData<Boolean> {
+    fun getExpenseIsKeeped(eId: Long): LiveData<Boolean> {
         return expenseDao.getExpenseIsKeeped(eId)
     }
     /////////////////////////////////Esxpense Category////////////////////////////////////////////
@@ -107,7 +109,7 @@ class ExpensesRepository(private val application: Application) {
             expenseCategoryDao.getAllExpenseCategoryName()
         }
     }
-    suspend fun getCategoryIdByName(name: String): Int? {
+    suspend fun getCategoryIdByName(name: String): Long? {
         return withContext(Dispatchers.IO) {
             expenseCategoryDao.getECIdByName(name)
         }
@@ -122,13 +124,13 @@ class ExpensesRepository(private val application: Application) {
             expenseCategoryDao.update(expenseCategory)
         }
     }
-    suspend fun deleteExpensesCategoryToDao(id: Int) {
+    suspend fun deleteExpensesCategoryToDao(id: Long) {
         withContext(Dispatchers.IO) {
             expenseCategoryDao.delete(id)
         }
     }
 
-    suspend fun updateExpenseName(id: Int, name: String) {
+    suspend fun updateExpenseName(id: Long, name: String) {
         withContext(Dispatchers.IO) {
             expenseDao.updateExpenseName(id, name)
         }
@@ -173,17 +175,18 @@ class ExpensesRepository(private val application: Application) {
     suspend fun updateSuplier(suplierTable: SuplierTable) {
         withContext(Dispatchers.IO) {
             suplierTable.needsSyncs = 1
+            suplierTable.updatedAt = System.currentTimeMillis()
             suplierDao.update(suplierTable)
         }
-
+        SuplierSync.requestUpload()
     }
 
 
     suspend fun deleteSuplier(id: Long) {
         withContext(Dispatchers.IO) {
-
-            suplierDao.delete(id)
+            suplierDao.softDelete(id, System.currentTimeMillis())
         }
+        SuplierSync.requestUpload()
 
     }
 
@@ -301,11 +304,14 @@ class ExpensesRepository(private val application: Application) {
 
     suspend fun insertSuplier(suplierTable: SuplierTable) {
         withContext(Dispatchers.IO) {
+            SyncLog.d("Insert Suplier Called")
 
             suplierTable.needsSyncs = 1
             suplierTable.isDeleted = false
+            suplierTable.updatedAt = System.currentTimeMillis()
             suplierDao.insert(suplierTable)
         }
+        SuplierSync.requestUpload()
 
     }
 
@@ -338,11 +344,11 @@ class ExpensesRepository(private val application: Application) {
     }
     ///////////////////////////////////////////////////////////////////////////////
     /////////////////////////////////InventoryPurchase////////////////////////////////////
-    suspend fun getInventoryPurchaseListOld(id: Int): List<InventoryPurchase> {
+    suspend fun getInventoryPurchaseListOld(id: Long): List<InventoryPurchase> {
         return withContext(Dispatchers.IO) { inventoryPurchaseDao.selectPurchaseListOld(id) }
     }
 
-    fun getInventoryPurchaseList(id: Int): LiveData<List<InventoryPurchase>> {
+    fun getInventoryPurchaseList(id: Long): LiveData<List<InventoryPurchase>> {
         return inventoryPurchaseDao.selectPurchaseList(id)
     }
 
@@ -391,7 +397,7 @@ class ExpensesRepository(private val application: Application) {
                 inventoryPurchaseDao.deletePDiscountAndUpdateExpense(pDiscount)
             }
         }
-    fun getPDiscountByExpense(expenseId: Int): LiveData<List<PaymentModel>> {
+    fun getPDiscountByExpense(expenseId: Long): LiveData<List<PaymentModel>> {
         return pDiscountDao.getPDiscountByExpenseId(expenseId)
     }
 }

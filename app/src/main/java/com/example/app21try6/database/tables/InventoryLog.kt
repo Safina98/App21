@@ -52,8 +52,8 @@ import java.util.Date
 )
 @TypeConverters(DateTypeConverter::class)
 data class InventoryLog(
-    @PrimaryKey(autoGenerate = true)
-    var id: Int = 0,
+    @PrimaryKey
+    var id: Long = 0L,
 
     @ColumnInfo(name="brandId")
     var brandId: Long? =null,
@@ -91,5 +91,7 @@ data class InventoryLog(
     @ColumnInfo(name="needs_syncs", defaultValue = "1")
     var needsSyncs:Int=1,
 
-    var expenseId:Int?=null
+    var expenseId:Long?=null,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L
 )

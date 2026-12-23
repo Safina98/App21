@@ -37,9 +37,12 @@ data class MerchandiseRetail(
     var isDeleted: Boolean = false,
     @ColumnInfo(name="needs_syncs")
     var needsSyncs:Int=1,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L,
     //@ColumnInfo(name = "initial_net")
     @Ignore
     var initialNet:Double=0.0,//new column
+
     @Ignore
     var cutCount:Int=0
 )

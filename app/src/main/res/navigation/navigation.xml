@@ -255,7 +255,7 @@
         android:label="Beli Barang">
         <argument
             android:name="exId"
-            app:argType="integer" />
+            app:argType="long" />
         <action
             android:id="@+id/action_transactionPurchase_to_expensesFragment"
             app:destination="@id/expensesFragment"

@@ -16,5 +16,5 @@ interface PurchaseDiscountDao{
             "FROM " +
             "purchase_discount_table " +
             "WHERE expenseId =:eId")
-    fun getPDiscountByExpenseId(eId:Int): LiveData<List<PaymentModel>>
+    fun getPDiscountByExpenseId(eId:Long): LiveData<List<PaymentModel>>
 }

@@ -30,12 +30,12 @@ import java.util.Date
 )
 @TypeConverters(DateTypeConverter::class)
 data class  Expenses (
-    @PrimaryKey(autoGenerate = true)
-    var id : Int = 0,
+    @PrimaryKey
+    var id : Long = 0,
     @ColumnInfo(name="tSCloudId")
     var tSCloudId:Long? = null,
     @ColumnInfo(name="expense_category_id")
-    var expense_category_id:Int = 0,
+    var expense_category_id:Long = 0L,
     @ColumnInfo(name="expense_name")
     var expense_name: String="",
     @ColumnInfo(name="expense_ammount")
@@ -51,7 +51,9 @@ data class  Expenses (
     @ColumnInfo(name = "expenseCloudId")
     var expenseCloudId: Long = 0L,//newly added cloumn
     @ColumnInfo(name="needs_syncs")
-    var needsSyncs:Int=1//newly added cloumn
+    var needsSyncs:Int=1,//newly added cloumn
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L
 )
 
 

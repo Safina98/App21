@@ -47,8 +47,10 @@ data class DetailWarnaTable(
     @ColumnInfo(name="needs_syncs")
     var needsSyncs:Int=1,
     @ColumnInfo
-    var date: Date?=null, //NEW COLUMN
+    var date: Date?=null,
     @ColumnInfo
-    var expenseId:Int?=null //NEW COLUMN
+    var expenseId:Long?=null,
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L
 )
 

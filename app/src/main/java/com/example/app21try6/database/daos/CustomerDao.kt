@@ -36,11 +36,11 @@ interface CustomerDao {
     fun selectAllCustomerNameList(): List<String>
 
     @Query("SELECT customerPhoneNumber FROM customer_table WHERE custId = :id")
-    fun getCustomerPhoneNumber(id:Int?):String
+    fun getCustomerPhoneNumber(id:Long?):String
 
 
     @Query("SELECT custId FROM customer_table WHERE customerBussinessName=:name")
-    fun getIdByName(name:String):Int?
+    fun getIdByName(name:String):Long?
 
     @Query("SELECT * FROM customer_table WHERE customerBussinessName=:id")
     fun getCustomerByName(id:String): CustomerTable?

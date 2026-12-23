@@ -377,7 +377,7 @@ class StockRepositories(private val application: Application) {
     suspend fun insertDetailWarnaFromPurchase(
         inventoryPurchases: List<InventoryPurchase>?,
         date: Date,
-        expenseId: Int
+        expenseId: Long
     ) = runCatching {
         withContext(Dispatchers.IO) {
             val logList = mutableListOf<InventoryLog>()

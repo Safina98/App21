@@ -21,7 +21,7 @@ import com.example.app21try6.database.repositories.StockRepositories
 import com.example.app21try6.statement.StatementHSViewModel
 
 class PurchaseViewModelFactory(private val application: Application,
-                               private val id:Int,
+                               private val id:Long,
 
                                 private val stockRepo: StockRepositories,
                                 private val expenseRepo: ExpensesRepository,

@@ -17,8 +17,8 @@ import java.util.Date
         onUpdate = ForeignKey.CASCADE)])
 @TypeConverters(DateTypeConverter::class)
 data class Payment(
-    @PrimaryKey(autoGenerate = true)
-    var id:Int = 0,
+    @PrimaryKey
+    var id:Long = 0L,
     @ColumnInfo(name="tSCloudId")
     var tSCloudId: Long = 0,
     @ColumnInfo(name="payment_ammount")
@@ -32,5 +32,7 @@ data class Payment(
     @ColumnInfo(name = "paymentCloudId")
     var paymentCloudId: Long = 0L,//newly added cloumn
     @ColumnInfo(name="needs_syncs")
-    var needsSyncs:Int=1//newly added cloumn
+    var needsSyncs:Int=1,//newly added cloumn
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L,
 )

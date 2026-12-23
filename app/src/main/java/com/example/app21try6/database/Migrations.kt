@@ -5,6 +5,42 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 object Migrations {
 
+    val MIGRATION_62_63 = object : Migration(62, 63) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // Intentionally empty: Int -> Long and removing autoGenerate
+            // change no column types in SQLite (both are INTEGER).
+        }
+    }
+    val MIGRATION_61_62 = object : Migration(61 , 62) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            val tables = listOf(
+                "category_table",
+                "brand_table",
+                "product_table",
+                "sub_table",
+                "detail_warna_table",
+                "merchandise_table",
+                "customer_table",
+                "trans_sum_table",
+                "trans_detail_table",
+                "suplier_table",
+                "expense_category_table",
+                "expenses_table",
+                "inventory_purchase_table",
+                "discount_table",
+                "discout_transaction_table",
+                "inventory_log_table",
+                "payment_table",
+                "purchase_discount_table",
+                "summary_table",
+                // add the tables from section 2 here once their entities have updatedAt
+            )
+            tables.forEach { table ->
+                db.execSQL("ALTER TABLE $table ADD COLUMN updatedAt INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+    }
+
     val MIGRATION_60_61 = object : Migration(60, 61) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE brand_table ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0")

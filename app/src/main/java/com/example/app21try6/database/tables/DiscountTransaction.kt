@@ -20,12 +20,12 @@ import java.util.Date
             onUpdate = ForeignKey.CASCADE)])
 
 data class DiscountTransaction(
-    @PrimaryKey(autoGenerate = true)
-    var discTransId:Int = 0,//autoIncrement
+    @PrimaryKey
+    var discTransId:Long = 0L,//autoIncrement
     @ColumnInfo(name = "discTransRef" )
     var discTransRef:String="",
     @ColumnInfo(name = "discountId" )
-    var discountId:Int?=null,//foreign key
+    var discountId:Long?=null,//foreign key
     @ColumnInfo(name = "tSCloudId")
     var tSCloudId: Long =0,//foreign key
     @ColumnInfo(name = "discTransDate" )
@@ -39,5 +39,7 @@ data class DiscountTransaction(
     @ColumnInfo(name = "dTCloudId")
     var dTCloudId: Long = 0L,//newly added cloumn
     @ColumnInfo(name="needs_syncs")
-    var needsSyncs:Int=1//newly added cloumn
+    var needsSyncs:Int=1,//newly added cloumn
+    @ColumnInfo(name = "updatedAt", defaultValue = "0")
+    var updatedAt: Long = 0L
 )
