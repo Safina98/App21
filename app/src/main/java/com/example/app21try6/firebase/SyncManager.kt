@@ -17,6 +17,7 @@ object SyncManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val tables = mutableListOf<SyncTable<*>>()
     private var started = false
+    private lateinit var appContext: Application
 
     private fun DataSnapshot.long(name:String) = child(name).getValue(Long::class.java)
     private fun DataSnapshot.str(name:String) = child(name).getValue(String::class.java)
@@ -26,6 +27,7 @@ object SyncManager {
     fun init(application: Application){
         if (started) return
         started= true
+        appContext=application
 
         val db = VendibleDatabase.getInstance(application)
         val suplierDao = db.suplierDao
@@ -180,8 +182,14 @@ object SyncManager {
             return
         }
         SyncLog.e("requestUpload: node $node")
+        SyncWorker.enqueue(appContext)
         scope.launch { table.upload() }
 
+    }
+
+    suspend fun uploadAllAndCheck(): Boolean{
+        tables.forEach { it.upload() }
+        return tables.none { it.hasPending() }
     }
 
     private suspend fun uploadAll(){

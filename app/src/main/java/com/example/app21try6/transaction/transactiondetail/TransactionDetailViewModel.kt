@@ -504,6 +504,7 @@ class TransactionDetailViewModel (
     }
     fun createInventoryLog(detailWarnaTable: DetailWarnaTable, batchCount:Double, productId: Long, brandId: Long, ket:String): InventoryLog {
         val inventoryLog= InventoryLog()
+        inventoryLog.id = System.currentTimeMillis()
         inventoryLog.detailWarnaRef=detailWarnaTable.ref
         inventoryLog.sPCloudId =detailWarnaTable.sPCloudId
         inventoryLog.isi=detailWarnaTable.net

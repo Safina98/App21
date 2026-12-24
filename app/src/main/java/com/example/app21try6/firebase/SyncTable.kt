@@ -130,6 +130,7 @@ class SyncTable <T>(
                 }
             }
         }
-    }
 
+    }
+    suspend fun hasPending() : Boolean = getPending().isNotEmpty()
 }
