@@ -121,6 +121,7 @@ class TransactionEditViewModel(
             discountTransactions.forEach { discountTransaction ->
                 val existingDiscount = discountRepo.selectExistingDiscount(discountTransaction.tSCloudId, discountTransaction.discTransName)
                 if (existingDiscount == null) {
+                    discountTransaction.discountId=System.currentTimeMillis()
                     discountTransaction.dTCloudId=System.currentTimeMillis()
                     discountRepo.insertTransactionDiscount(discountTransaction)
                 } else {

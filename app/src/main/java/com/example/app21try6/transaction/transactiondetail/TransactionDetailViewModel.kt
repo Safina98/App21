@@ -245,6 +245,7 @@ class TransactionDetailViewModel (
                 bayar.needsSyncs=1
                 discountRepo.updatePayment(bayar) }
             else{
+                bayar.id = System.currentTimeMillis()
                 insertPayment(bayar)
                 }
             updateTransSum()
@@ -261,6 +262,7 @@ class TransactionDetailViewModel (
                 discount.tSCloudId =id
                 discount.needsSyncs=1
                 discount.dTCloudId= System.currentTimeMillis()
+                discount.discountId =System.currentTimeMillis()
                 discountRepo.insertTransactionDiscount(discount)
             }else{
                 discountRepo.updateTransactionDiscount(paymentModel.id!!,paymentModel.payment_ammount!!.toDouble())

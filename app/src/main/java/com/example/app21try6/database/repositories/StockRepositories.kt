@@ -403,6 +403,7 @@ class StockRepositories(private val application: Application) {
                     detailWarnaList.add(detailWarnaTable)
 
                     val inventoryLog = InventoryLog()
+                    inventoryLog.id = com.example.app21try6.utils.IdGenerator.next()
                     inventoryLog.detailWarnaRef = detailWarnaTable.ref
                     inventoryLog.sPCloudId = purchase.sPCloudId
                     inventoryLog.productCloudId = getProdutIdBySubId(purchase.sPCloudId!!)
@@ -415,6 +416,7 @@ class StockRepositories(private val application: Application) {
                     inventoryLog.iLCloudId = com.example.app21try6.utils.IdGenerator.next()
                     inventoryLog.needsSyncs = 1
                     inventoryLog.expenseId = expenseId
+
                     logList.add(inventoryLog)
                 }
             }

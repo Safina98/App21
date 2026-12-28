@@ -415,6 +415,7 @@ class PurchaseViewModel(application: Application,
             expenses.expense_category_id=catId?:0
             expenses.expenseCloudId=System.currentTimeMillis()
             expenses.needsSyncs=1
+            expenses.id= System.currentTimeMillis()
             expenseRepo.insertExpense(expenses)
 
             updateRv4()

@@ -5,4 +5,5 @@ object SyncNodes {
     const val CATEGORY = "categories"
     const val EXPENSE_CATEGORY = "expense_categories"
     const val DISCOUNT = "discounts"
+    const val CUSTOMER = "customers"
 }

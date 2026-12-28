@@ -17,7 +17,7 @@ import com.example.app21try6.database.tables.Expenses
 import com.example.app21try6.database.tables.InventoryPurchase
 import com.example.app21try6.database.tables.PurchaseDiscount
 import com.example.app21try6.database.tables.SuplierTable
-import com.example.app21try6.firebase.SuplierSync
+
 import com.example.app21try6.firebase.SyncLog
 import com.example.app21try6.firebase.SyncManager
 import com.example.app21try6.firebase.SyncNodes
@@ -166,7 +166,7 @@ class ExpensesRepository(private val application: Application) {
             suplierTable.updatedAt = System.currentTimeMillis()
             suplierDao.update(suplierTable)
         }
-        SuplierSync.requestUpload()
+        SyncManager.requestUpload(SyncNodes.SUPLIER)
     }
 
 
@@ -174,7 +174,7 @@ class ExpensesRepository(private val application: Application) {
         withContext(Dispatchers.IO) {
             suplierDao.softDelete(id, System.currentTimeMillis())
         }
-        SuplierSync.requestUpload()
+        SyncManager.requestUpload(SyncNodes.SUPLIER)
 
     }
 
@@ -299,7 +299,7 @@ class ExpensesRepository(private val application: Application) {
             suplierTable.updatedAt = System.currentTimeMillis()
             suplierDao.insert(suplierTable)
         }
-        SuplierSync.requestUpload()
+        SyncManager.requestUpload(SyncNodes.SUPLIER)
 
     }
 

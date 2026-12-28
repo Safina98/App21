@@ -3,6 +3,7 @@ package com.example.app21try6.firebase
 import android.app.Application
 import com.example.app21try6.database.VendibleDatabase
 import com.example.app21try6.database.tables.Category
+import com.example.app21try6.database.tables.CustomerTable
 import com.example.app21try6.database.tables.DiscountTable
 import com.example.app21try6.database.tables.ExpenseCategory
 import com.example.app21try6.database.tables.SuplierTable
@@ -34,6 +35,7 @@ object SyncManager {
         val categoryDao = db.categoryDao
         val ecDao = db.expenseCategoryDao
         val discountDao = db.discountDao
+        val customerDao=db.customerDao
 
         // Keep the table order parent Chlid
 
@@ -165,6 +167,47 @@ object SyncManager {
                 )
             },
             saveFromCloud = { discountDao.upsertFromCloud(it) }
+        )
+        // ---------- customer ----------
+        tables += SyncTable<CustomerTable>(
+            node = SyncNodes.CUSTOMER, scope = scope,
+            getPending = { customerDao.getAllNeedsSync() },
+            idOf = { it.custId }, updatedAtOf = { it.updatedAt },
+            toMap = {
+                mapOf("id" to it.custId,
+                    "customerName" to it.customerName,
+                    "customerBussinessName" to it.customerBussinessName,
+                    "customerLocation" to it.customerLocation,
+                    "customerAddress" to it.customerAddress,
+                    "customerPhoneNumber" to it.customerPhoneNumber,
+                    "customerLevel" to it.customerLevel,
+                    "customerTag1" to it.customerTag1,
+                    "customerTag2" to it.customerTag2,
+                    "customerPoint" to it.customerPoint,
+                    "isDeleted" to it.isDeleted,
+                    "updatedAt" to it.updatedAt)
+            },
+            markSynced = { id, at -> customerDao.markAsSynced(id, at) },
+            getLocalUpdatedAt = { customerDao.getUpdatedAt(it) },
+            fromSnapshot = { s ->
+                val id = s.long("id") ?: s.key?.toLongOrNull()
+                if (id == null) null else CustomerTable(
+                    custId = id,
+                    customerName = s.str("customerName") ?: "",
+                    customerBussinessName = s.str("customerBussinessName") ?: "",
+                    customerLocation = s.str("customerLocation"),
+                    customerAddress = s.str("customerAddress") ?: "",
+                    customerPhoneNumber = s.str("customerPhoneNumber") ?: "",
+                    customerLevel = s.str("customerLevel"),
+                    customerTag1 = s.str("customerTag1"),
+                    customerTag2 = s.str("customerTag2"),
+                    customerPoint = s.dbl("customerPoint") ?: 0.0,
+                    isDeleted = s.bool("isDeleted") ?: false,
+                    needsSyncs = 0,
+                    updatedAt = s.long("updatedAt") ?: 0L
+                )
+            },
+            saveFromCloud = { customerDao.upsertFromCloud(it) }
         )
 
         scope.launch {

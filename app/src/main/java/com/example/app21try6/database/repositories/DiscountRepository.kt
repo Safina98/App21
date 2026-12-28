@@ -183,17 +183,6 @@ class DiscountRepository(
         }
     }
 
-    suspend fun assignCloudIdToCustomerTable(cloudId: Long, id: Int) {
-        withContext(Dispatchers.IO) {
-            customerDao.assignCustomerCloudID(cloudId, id)
-        }
-    }
-
-    suspend fun getAllCustomerTable(): List<CustomerTable> {
-        return withContext(Dispatchers.IO) {
-            customerDao.selectAllCustomerTable()
-        }
-    }
     suspend fun getAllCustomerNameList(): List<String> {
         return withContext(Dispatchers.IO) {
             val list = customerDao.selectAllCustomerNameList()
@@ -201,27 +190,27 @@ class DiscountRepository(
             modifiedList // Return the modified list
         }
     }
-    suspend fun getCustomersWithDuplicateId(): List<CustomerTable> {
-        return withContext(Dispatchers.IO) {
-            customerDao.getCustomersWithDuplicateCloudId()
-        }
-    }
+
 
     suspend fun updateCustomerToDB(customerTable: CustomerTable) {
         withContext(Dispatchers.IO) {
-            if (customerTable.custId != 0L) {
-                customerTable.customerCloudId = System.currentTimeMillis()
-                customerDao.update(customerTable)
-            } else {
-                Log.i("InsertProbs", "Insert")
-                customerDao.insert(customerTable)
+            val isNew = customerTable.custId == 0L
+            if (isNew) {
+                customerTable.custId = com.example.app21try6.utils.IdGenerator.next()
+                customerTable.isDeleted = false
             }
-
+            customerTable.needsSyncs = 1
+            customerTable.updatedAt = System.currentTimeMillis()
+            if (isNew) customerDao.insert(customerTable) else customerDao.update(customerTable)
         }
+        SyncManager.requestUpload(SyncNodes.CUSTOMER)
+
     }
     suspend fun deleteCustomerToDB(customerTable: CustomerTable) {
         withContext(Dispatchers.IO) {
-            customerDao.delete(customerTable)
+            //customerDao.delete(customerTable)
+            customerDao.softDelete(customerTable.custId, System.currentTimeMillis())
+            SyncManager.requestUpload(SyncNodes.CUSTOMER)
         }
     }
     suspend fun getCustomerPhoneNumber(id: Long?): String? {

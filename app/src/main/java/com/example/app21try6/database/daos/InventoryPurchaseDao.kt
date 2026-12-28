@@ -15,6 +15,7 @@ import com.example.app21try6.database.tables.Expenses
 import com.example.app21try6.database.tables.InventoryLog
 import com.example.app21try6.database.tables.InventoryPurchase
 import com.example.app21try6.database.tables.PurchaseDiscount
+import com.example.app21try6.utils.IdGenerator
 
 @Dao
 interface InventoryPurchaseDao {
@@ -158,11 +159,13 @@ interface InventoryPurchaseDao {
 
             // Ensure the ID is valid before proceeding
             if (id > 0) {
+
                 purchaseList.map { it.apply { expensesId = id } }
                 purchaseList.map { it.apply { it.id=0 } }
                // purchaseList.map { it.apply { purchaseDate=expenses.expense_date?: Date() } }
                 purchaseList.forEach{
                  //   it.iPCloudId=System.currentTimeMillis()
+
                     Log.i("insertPurchaseAndExpense","insert $it")
                 }
                 // Map the purchases to associate the expensesId, then insert them
